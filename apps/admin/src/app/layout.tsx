@@ -38,8 +38,8 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "আয়না অ্যাডমিন — Iona Admin",
-  description: "Iona স্টোর পরিচালনা, অর্ডার যাচাই, ইনভেন্টরি ও সাপোর্ট প্যানেল।",
+  title: "Iona Admin — Store Operations",
+  description: "Iona store management, order verification, inventory, and support portal.",
 };
 
 export default function RootLayout({
@@ -49,7 +49,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="bn"
+      lang="en"
       className={`${hindSiliguri.variable} ${notoSerifBengali.variable} ${plusJakarta.variable} ${cormorant.variable}`}
       suppressHydrationWarning
     >

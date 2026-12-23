@@ -38,9 +38,9 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "আয়না — বোরকা, চুড়ি ও ক্রাফট | Iona",
+  title: "Iona — Borka, Bangles & Artisan Craft",
   description:
-    "নেত্রকোনা থেকে সারা বাংলাদেশে মার্জিত বোরকা, কাচের চুড়ি ও হাতের কাজের ক্রাফট সংগ্রহ।",
+    "Modest borkas, handcrafted glass bangles, and artisan crafts delivered across Bangladesh from Netrokona.",
 };
 
 export default function RootLayout({
@@ -50,7 +50,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="bn"
+      lang="en"
       className={`${hindSiliguri.variable} ${notoSerifBengali.variable} ${plusJakarta.variable} ${cormorant.variable}`}
       suppressHydrationWarning
     >

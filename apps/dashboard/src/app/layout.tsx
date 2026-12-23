@@ -38,8 +38,8 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "আমার অ্যাকাউন্ট — আয়না | Iona",
-  description: "আপনার অর্ডার, পছন্দের তালিকা, ঠিকানা ও সাপোর্ট বার্তা পরিচালনা করুন।",
+  title: "My Account — Iona",
+  description: "Manage your orders, wishlist, saved addresses, and support conversations.",
 };
 
 export default function RootLayout({
@@ -49,7 +49,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="bn"
+      lang="en"
       className={`${hindSiliguri.variable} ${notoSerifBengali.variable} ${plusJakarta.variable} ${cormorant.variable}`}
       suppressHydrationWarning
     >

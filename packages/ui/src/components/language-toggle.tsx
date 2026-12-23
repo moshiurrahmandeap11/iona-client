@@ -20,26 +20,12 @@ export function LanguageToggle({
   return (
     <div
       role="group"
-      aria-label="ভাষা নির্বাচন"
+      aria-label="Language selection"
       className={cn(
         "inline-flex items-center rounded-lg border border-[#E7E0D6] bg-[#F4EFE8] p-0.5",
         className,
       )}
     >
-      <button
-        type="button"
-        onClick={() => onChange("bn")}
-        aria-pressed={locale === "bn"}
-        className={cn(
-          "inline-flex items-center justify-center rounded-md font-medium transition-[background-color,color,box-shadow] duration-150 cursor-pointer",
-          pad,
-          locale === "bn"
-            ? "bg-white text-[#1F1A17] shadow-[0_1px_2px_rgba(31,26,23,0.08)]"
-            : "text-[#6F655E] hover:text-[#1F1A17]",
-        )}
-      >
-        বাংলা
-      </button>
       <button
         type="button"
         onClick={() => onChange("en")}
@@ -53,6 +39,20 @@ export function LanguageToggle({
         )}
       >
         EN
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("bn")}
+        aria-pressed={locale === "bn"}
+        className={cn(
+          "inline-flex items-center justify-center rounded-md font-medium transition-[background-color,color,box-shadow] duration-150 cursor-pointer",
+          pad,
+          locale === "bn"
+            ? "bg-white text-[#1F1A17] shadow-[0_1px_2px_rgba(31,26,23,0.08)]"
+            : "text-[#6F655E] hover:text-[#1F1A17]",
+        )}
+      >
+        বাংলা
       </button>
     </div>
   );

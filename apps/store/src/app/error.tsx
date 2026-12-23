@@ -24,18 +24,18 @@ export default function StoreError({
             <AlertTriangle className="size-6" />
           </div>
           <h1 className="font-serif text-xl font-semibold text-[#1F1A17]">
-            পেজটি লোড করতে সমস্যা হয়েছে
+            Something went wrong loading this page
           </h1>
           <p className="text-sm text-[#6F655E]">
-            অনুগ্রহ করে আবার চেষ্টা করুন অথবা হোম পেজে ফিরে যান।
+            Please try again or return to the storefront home.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Button onClick={reset}>
               <RefreshCw className="size-4" />
-              আবার চেষ্টা করুন
+              Try Again
             </Button>
             <Button asChild variant="outline">
-              <Link href="/">হোম পেজে যান</Link>
+              <Link href="/">Back to Home</Link>
             </Button>
           </div>
         </CardContent>

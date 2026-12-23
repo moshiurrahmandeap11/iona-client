@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryProvider>
-      <SessionProvider defaultLocale="bn">
+      <SessionProvider defaultLocale="en">
         {children}
         <Toaster />
       </SessionProvider>
