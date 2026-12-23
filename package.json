@@ -1,0 +1,25 @@
+{
+  "name": "iona-client",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "dev:store": "pnpm --filter @iona/store dev",
+    "dev:admin": "pnpm --filter @iona/admin dev",
+    "dev:dashboard": "pnpm --filter @iona/dashboard dev",
+    "build": "turbo build",
+    "typecheck": "turbo typecheck",
+    "lint": "turbo lint",
+    "generate": "pnpm --filter @iona/api-client generate",
+    "clean": "turbo clean"
+  },
+  "devDependencies": {
+    "@iona/config": "workspace:*",
+    "turbo": "^2.11.17",
+    "typescript": "^5.9.3"
+  }
+}

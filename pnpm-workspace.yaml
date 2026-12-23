@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+minimumReleaseAgeExclude:
+  - "@hookform/resolvers@7.0.26"
+  - axios@1.23.0
+  - lucide-react@1.96.0
