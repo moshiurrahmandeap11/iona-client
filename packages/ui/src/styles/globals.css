@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+/* Ensure Tailwind v4 scans shared workspace packages when imported by apps */
+@source "../../../ui/src";
+@source "../../../auth/src";
+
+@theme inline {
+  /* Palette — Warm linen boutique + deep plum & muted brass */
+  --color-background: #FAF8F5;
+  --color-foreground: #1F1A17;
+
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F4EFE8;
+  --color-surface-subtle: #EFEAE2;
+
+  --color-border: #E7E0D6;
+  --color-border-strong: #D6CCB9;
+
+  --color-ink: #1F1A17;
+  --color-ink-secondary: #4A413B;
+  --color-ink-muted: #6F655E;
+
+  --color-brand: #5B2333;
+  --color-brand-hover: #461A26;
+  --color-brand-soft: #F5ECEF;
+  --color-brand-foreground: #FFFFFF;
+
+  --color-accent: #B68D40;
+  --color-accent-hover: #9C7631;
+  --color-accent-soft: #F8F1E2;
+
+  /* Semantic tokens (calm, desaturated to sit inside warm linen) */
+  --color-success: #216E4E;
+  --color-success-soft: #EAF5EF;
+  --color-success-border: #BFE0CE;
+
+  --color-warning: #8C5A16;
+  --color-warning-soft: #FBF3E4;
+  --color-warning-border: #EAD3A5;
+
+  --color-danger: #9F2A34;
+  --color-danger-soft: #FBECEE;
+  --color-danger-border: #EABFC4;
+
+  --color-info: #2C5470;
+  --color-info-soft: #EDF3F7;
+  --color-info-border: #C3D6E3;
+
+  /* Typography */
+  --font-sans: var(--font-hind-siliguri), var(--font-plus-jakarta), "Hind Siliguri", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-serif: var(--font-noto-serif-bengali), var(--font-cormorant), "Noto Serif Bengali", "Cormorant Garamond", Georgia, serif;
+  --font-display: var(--font-cormorant), var(--font-noto-serif-bengali), "Cormorant Garamond", "Noto Serif Bengali", Georgia, serif;
+
+  /* Radii (nested control/card/panel scale) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  /* Subtle neutral shadows */
+  --shadow-xs: 0 1px 2px rgba(31, 26, 23, 0.04);
+  --shadow-sm: 0 2px 6px rgba(31, 26, 23, 0.05);
+  --shadow-md: 0 8px 24px rgba(31, 26, 23, 0.08);
+  --shadow-lg: 0 16px 40px rgba(31, 26, 23, 0.12);
+
+  /* Motion */
+  --ease-iona: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  color-scheme: light;
+  --iona-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background-color: #FAF8F5;
+    color: #1F1A17;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #FAF8F5;
+    color: #1F1A17;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Keep English / Latin digits crisp and tabular for prices, phone numbers, TrxIDs */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Consistent accessible focus ring inside the plum palette */
+  :focus-visible {
+    outline: 2px solid #5B2333;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: #F5ECEF;
+    color: #461A26;
+  }
+}
+
+/* Subtle warm scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #D6CCB9 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #D6CCB9;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #B6A995;
+}
+
+/* Sheet / Dialog subtle animations */
+@keyframes iona-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes iona-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes iona-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes iona-sheet-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes iona-sheet-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes iona-sheet-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes iona-sheet-in-top {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Print styles for admin order invoices & receipts */
+@media print {
+  @page {
+    margin: 12mm;
+    size: A4;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-surface {
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
