@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { authRegister, getErrorMessage } from "@iona/api-client";
-import { useLocale } from "@iona/auth";
+import { useLocale, useSession } from "@iona/auth";
 import {
   Button,
   Card,
@@ -27,6 +27,7 @@ import { GoogleLoginButton } from "./google-login-button";
 
 export function RegisterView() {
   const { locale } = useLocale();
+  const { refreshSession } = useSession();
   const searchParams = useSearchParams();
   const returnTo = resolveSafeReturnTo(
     searchParams.get("returnTo") || searchParams.get("next"),
@@ -50,6 +51,7 @@ export function RegisterView() {
         },
         throwOnError: true,
       });
+      await refreshSession().catch(() => null);
       setRegisteredEmail(values.email);
       toast.success(
         locale === "bn"
@@ -63,7 +65,7 @@ export function RegisterView() {
 
   if (registeredEmail) {
     return (
-      <Card className="w-full max-w-md text-center">
+      <Card key="register-success" className="w-full max-w-md text-center">
         <CardContent className="space-y-4 p-8">
           <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#EAF5EF] text-[#216E4E]">
             <CheckCircle2 className="size-7" />
@@ -85,7 +87,10 @@ export function RegisterView() {
   }
 
   return (
-    <Card className="w-full max-w-md border-[#E7E0D6] shadow-[0_8px_24px_rgba(31,26,23,0.06)]">
+    <Card
+      key="register-form"
+      className="w-full max-w-md border-[#E7E0D6] shadow-[0_8px_24px_rgba(31,26,23,0.06)]"
+    >
       <CardHeader className="text-center">
         <CardTitle className="font-serif text-2xl font-semibold text-[#1F1A17]">
           {locale === "bn" ? "নতুন অ্যাকাউন্ট" : "Create Account"}
