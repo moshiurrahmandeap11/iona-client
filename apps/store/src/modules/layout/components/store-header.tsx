@@ -1,7 +1,7 @@
 "use client";
 
 import { getAppUrls, useLocale, useSession } from "@iona/auth";
-import { BrandLogo, Button, Input, LanguageToggle } from "@iona/ui";
+import { Button, Input, LanguageToggle } from "@iona/ui";
 import { cn, formatCount, pickLang } from "@iona/utils";
 import { Heart, LogOut, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import Link from "next/link";
@@ -9,8 +9,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useCategoriesTree } from "@/lib/categories";
 import { useCart, useCartDrawer } from "@/modules/cart";
+import { BangleDockMark } from "./bangle-logo-intro";
 
-export function StoreHeader() {
+export function StoreHeader({ logoVisible = true }: { logoVisible?: boolean }) {
   const { locale, setLocale } = useLocale();
   const { user, isAuthenticated, isStaff, logout } = useSession();
   const { data: categories = [] } = useCategoriesTree();
@@ -42,25 +43,6 @@ export function StoreHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E7E0D6] bg-[#FAF8F5]/95 backdrop-blur-md">
-      {/* Subtle top announcement strip */}
-      <div className="hidden border-b border-[#E7E0D6]/70 bg-[#5B2333] text-[#FAF8F5] sm:block">
-        <div className="mx-auto flex h-8 max-w-7xl items-center justify-between px-4 text-xs sm:px-6 lg:px-8">
-          <span>
-            {locale === "bn"
-              ? "নেত্রকোনা থেকে সারা বাংলাদেশে নিরাপদ হোম ডেলিভারি"
-              : "Carefully dispatched nationwide from Netrokona, Bangladesh"}
-          </span>
-          <div className="flex items-center gap-4">
-            <Link href="/track" className="hover:underline">
-              {locale === "bn" ? "অর্ডার ট্র্যাক" : "Track Order"}
-            </Link>
-            <Link href="/support" className="hover:underline">
-              {locale === "bn" ? "লাইভ সাপোর্ট" : "Live Support"}
-            </Link>
-          </div>
-        </div>
-      </div>
-
       {/* Main header row */}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-18 sm:px-6 lg:px-8">
         {/* Left: mobile menu + brand */}
@@ -74,8 +56,15 @@ export function StoreHeader() {
             {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
 
-          <Link href="/" className="shrink-0" aria-label="Iona Home">
-            <BrandLogo locale={locale} size="default" />
+          <Link
+            href="/"
+            className="inline-flex shrink-0 items-center gap-2 select-none"
+            aria-label="Iona Home"
+          >
+            <BangleDockMark visible={logoVisible} />
+            <span className="font-serif text-xl font-semibold tracking-tight text-[#1F1A17]">
+              {locale === "bn" ? "আয়না" : "IONA"}
+            </span>
           </Link>
         </div>
 

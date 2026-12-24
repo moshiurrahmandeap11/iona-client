@@ -5,9 +5,10 @@ import { BrandLogo, LanguageToggle } from "@iona/ui";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { CartDrawer, CartDrawerProvider } from "@/modules/cart";
 import { ChatbotWidget } from "@/modules/chatbot";
+import { BangleLogoIntro } from "./bangle-logo-intro";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { StoreFooter } from "./store-footer";
 import { StoreHeader } from "./store-header";
@@ -24,6 +25,11 @@ export function StoreShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { locale, setLocale } = useLocale();
   const isAuthPage = AUTH_ROUTES.has(pathname);
+  const [introDone, setIntroDone] = useState(false);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroDone(true);
+  }, []);
 
   return (
     <CartDrawerProvider>
@@ -48,7 +54,8 @@ export function StoreShell({ children }: { children: ReactNode }) {
         </div>
       ) : (
         <div className="flex min-h-screen flex-col bg-[#FAF8F5]">
-          <StoreHeader />
+          <BangleLogoIntro onComplete={handleIntroComplete} />
+          <StoreHeader logoVisible={introDone} />
           <main className="flex-1">{children}</main>
           <StoreFooter />
           <MobileBottomNav />
