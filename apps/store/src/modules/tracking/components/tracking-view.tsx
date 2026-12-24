@@ -19,7 +19,7 @@ import {
   StatusBadge,
   toast,
 } from "@iona/ui";
-import { formatDateTime, formatMoney, isValidBdPhone, maskPhone, normalizeBdPhone } from "@iona/utils";
+import { formatDateTime, formatMoney, getTrackingMessage, isValidBdPhone, maskPhone, normalizeBdPhone } from "@iona/utils";
 import {
   ExternalLink,
   Loader2,
@@ -259,7 +259,7 @@ export function TrackingView() {
                           />
                           <div className="space-y-0.5">
                             <p className="text-sm font-medium text-[#1F1A17]">
-                              {event.message_bn}
+                              {getTrackingMessage(event, locale)}
                             </p>
                             {event.note ? (
                               <p className="text-xs text-[#6F655E]">{event.note}</p>
