@@ -94,7 +94,7 @@ export function CategoryShowcase() {
               <img
                 src={item.image}
                 alt={locale === "bn" ? item.titleBn : item.titleEn}
-                className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                className="h-full w-full object-cover"
               />
             </div>
             <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
