@@ -69,3 +69,49 @@ export function setStoredLocale(locale: Locale): void {
     // ignore storage errors
   }
 }
+
+const TRACKING_ORDER_EN: Record<string, string> = {
+  pending: "Order received and awaiting verification.",
+  confirmed: "Your order has been confirmed.",
+  processing: "Your order is being packed and prepared.",
+  shipped: "Your parcel has been handed over to the courier.",
+  on_hold: "Delivery is temporarily on hold.",
+  delivered: "Order has been delivered successfully.",
+  partial_delivered: "Order has been partially delivered.",
+  returned: "Order has been returned.",
+  cancelled: "Order has been cancelled.",
+};
+
+const TRACKING_SHIPMENT_EN: Record<string, string> = {
+  ready: "Ready for shipment.",
+  in_transit: "In transit with courier.",
+  on_hold: "Shipment is on hold with courier.",
+  delivered: "Delivered by courier.",
+  partial_delivered: "Partially delivered by courier.",
+  returned: "Returned from courier.",
+};
+
+export function getTrackingMessage(
+  event: { source?: string; status: string; message_bn?: string | null },
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  if (locale === "bn") {
+    return event.message_bn?.trim() || event.status;
+  }
+  const map = event.source === "shipment" ? TRACKING_SHIPMENT_EN : TRACKING_ORDER_EN;
+  return map[event.status] ?? event.message_bn?.trim() ?? event.status;
+}
+
+export function formatPaymentMethod(method: string, locale: Locale = DEFAULT_LOCALE): string {
+  const normalized = method.toLowerCase();
+  if (normalized === "cod_with_advance") {
+    return locale === "bn" ? "ক্যাশ অন ডেলিভারি (ডেলিভারি চার্জ অগ্রিম)" : "Cash on Delivery (Advance Delivery)";
+  }
+  if (normalized === "cod_no_advance") {
+    return locale === "bn" ? "ক্যাশ অন ডেলিভারি" : "Cash on Delivery";
+  }
+  if (normalized === "bkash_full") {
+    return locale === "bn" ? "বিকাশ (সম্পূর্ণ অগ্রিম)" : "bKash (Full Advance)";
+  }
+  return method;
+}
