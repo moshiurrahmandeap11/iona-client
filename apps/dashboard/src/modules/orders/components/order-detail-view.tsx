@@ -17,6 +17,8 @@ import {
   formatCount,
   formatDateTime,
   formatMoney,
+  formatPaymentMethod,
+  getTrackingMessage,
   pickLang,
 } from "@iona/utils";
 import {
@@ -294,7 +296,7 @@ export function OrderDetailView({ orderNumber }: OrderDetailViewProps) {
                       </span>
                       <div className="space-y-0.5">
                         <p className="text-sm font-medium text-[#1F1A17]">
-                          {event.message_bn || event.status}
+                          {getTrackingMessage(event, locale)}
                         </p>
                         {event.note ? (
                           <p className="text-xs text-[#6F655E]">{event.note}</p>
@@ -358,8 +360,8 @@ export function OrderDetailView({ orderNumber }: OrderDetailViewProps) {
                   <span className="text-[#6F655E]">
                     {pickLang("Method", "পদ্ধতি", locale)}
                   </span>
-                  <span className="font-medium text-[#1F1A17] uppercase">
-                    {order.payment_method}
+                  <span className="font-medium text-[#1F1A17]">
+                    {formatPaymentMethod(order.payment_method, locale)}
                   </span>
                 </div>
                 <div className="flex justify-between">
