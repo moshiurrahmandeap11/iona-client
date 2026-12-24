@@ -427,7 +427,13 @@ export function ProductOptionsEditor({ product }: { product: ProductDetailRespon
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(product.variants ?? []).map((variant) => {
+              {(product.variants ?? [])
+                .filter((variant) => {
+                  if ((product.options ?? []).length === 0) return true;
+                  const hasOptionValues = (variant.option_value_ids ?? []).length > 0;
+                  return hasOptionValues || variant.is_active;
+                })
+                .map((variant) => {
                 const draft = variantDrafts[variant.id] ?? variantToDraft(variant);
                 const isSaving = savingVariantId === variant.id;
                 return (
