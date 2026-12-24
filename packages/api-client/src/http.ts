@@ -167,6 +167,10 @@ function shouldSkipRefresh(url: string | undefined): boolean {
 }
 
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
+  }
+
   const method = (config.method ?? "GET").toUpperCase();
   if (UNSAFE_METHODS.has(method) && typeof window !== "undefined") {
     const isCsrfCall = (config.url ?? "").includes("/api/v1/auth/csrf");
