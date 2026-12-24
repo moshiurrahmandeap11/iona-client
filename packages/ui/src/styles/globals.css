@@ -197,6 +197,83 @@
   }
 }
 
+@keyframes iona-sheet-out-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes iona-sheet-out-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes iona-sheet-out-bottom {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes iona-sheet-out-top {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+/* Explicit fluid Sheet overlay & panel animations (open + close with forwards fill) */
+.iona-sheet-overlay[data-state="open"] {
+  animation: iona-fade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.iona-sheet-overlay[data-state="closed"] {
+  animation: iona-fade-out 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.iona-sheet-panel[data-side="right"][data-state="open"] {
+  animation: iona-sheet-in-right 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.iona-sheet-panel[data-side="right"][data-state="closed"] {
+  animation: iona-sheet-out-right 260ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.iona-sheet-panel[data-side="left"][data-state="open"] {
+  animation: iona-sheet-in-left 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.iona-sheet-panel[data-side="left"][data-state="closed"] {
+  animation: iona-sheet-out-left 260ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.iona-sheet-panel[data-side="bottom"][data-state="open"] {
+  animation: iona-sheet-in-bottom 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.iona-sheet-panel[data-side="bottom"][data-state="closed"] {
+  animation: iona-sheet-out-bottom 280ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.iona-sheet-panel[data-side="top"][data-state="open"] {
+  animation: iona-sheet-in-top 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.iona-sheet-panel[data-side="top"][data-state="closed"] {
+  animation: iona-sheet-out-top 260ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
 /* Print styles for admin order invoices & receipts */
 @media print {
   @page {
