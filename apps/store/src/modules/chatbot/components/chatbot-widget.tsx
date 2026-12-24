@@ -367,13 +367,6 @@ export function ChatbotWidget() {
                 ) : null}
               </div>
             ))}
-
-            {isStreaming && statusText ? (
-              <p className="flex items-center gap-1.5 pl-1 text-[11px] text-[#6F655E]">
-                <Loader2 className="size-3 animate-spin" />
-                {statusText}
-              </p>
-            ) : null}
           </div>
 
           {/* Human handoff bar */}
