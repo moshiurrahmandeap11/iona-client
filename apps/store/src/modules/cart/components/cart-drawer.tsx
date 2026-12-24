@@ -6,7 +6,7 @@ import { Button, Input, PriceDisplay, Separator, Sheet, SheetBody, SheetContent,
 import { formatCount, formatMoney, pickLang } from "@iona/utils";
 import { AlertTriangle, Loader2, Minus, Plus, ShoppingBag, Tag, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 import {
   useApplyCoupon,
   useCart,
@@ -140,14 +140,21 @@ export function CouponBox() {
   const removeCoupon = useRemoveCoupon();
   const [code, setCode] = useState("");
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const submitCoupon = () => {
     if (!code.trim()) return;
     applyCoupon.mutate(code, {
       onSuccess: (res) => {
         if (!res.coupon_error) setCode("");
       },
     });
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      submitCoupon();
+    }
   };
 
   if (cart?.coupon_code) {
@@ -181,16 +188,18 @@ export function CouponBox() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-1.5">
+    <div className="space-y-1.5">
       <div className="flex gap-2">
         <Input
           value={code}
           onChange={(e) => setCode(e.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder={locale === "bn" ? "কুপন কোড লিখুন" : "Enter coupon code"}
           className="h-9 text-xs uppercase"
         />
         <Button
-          type="submit"
+          type="button"
+          onClick={submitCoupon}
           variant="outline"
           size="sm"
           disabled={applyCoupon.isPending}
@@ -203,7 +212,7 @@ export function CouponBox() {
       {cart?.coupon_error ? (
         <p className="text-xs text-[#9F2A34]">{cart.coupon_error}</p>
       ) : null}
-    </form>
+    </div>
   );
 }
 
