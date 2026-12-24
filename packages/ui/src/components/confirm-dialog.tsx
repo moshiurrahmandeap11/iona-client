@@ -27,8 +27,8 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "নিশ্চিত করুন",
-  cancelLabel = "বাতিল",
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
   destructive = false,
   isLoading = false,
   onConfirm,
@@ -53,7 +53,7 @@ export function ConfirmDialog({
             disabled={isLoading}
             onClick={onConfirm}
           >
-            {isLoading ? "অপেক্ষা করুন…" : confirmLabel}
+            {isLoading ? "Please wait…" : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
