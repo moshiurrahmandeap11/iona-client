@@ -1,59 +1,91 @@
 import { DEFAULT_LOCALE, type Locale, cn } from "@iona/utils";
+import type { CSSProperties } from "react";
+
+export const BANGLE_DOCK_ATTR = "data-iona-bangle-dock";
+export const BANGLE_STANDING_SRC = "/images/bangle-standing.png";
+export const BANGLE_FLAT_SRC = "/images/bangle-flat.png";
+
+export function BanglePairLayers({
+  flatClassName,
+  standingClassName,
+  flatStyle,
+  standingStyle,
+}: {
+  flatClassName?: string;
+  standingClassName?: string;
+  flatStyle?: CSSProperties;
+  standingStyle?: CSSProperties;
+}) {
+  return (
+    <>
+      <img
+        src={BANGLE_FLAT_SRC}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={cn(
+          "pointer-events-none absolute bottom-[3%] left-[5%] z-10 w-[90%] select-none object-contain",
+          flatClassName,
+        )}
+        style={flatStyle}
+      />
+      <img
+        src={BANGLE_STANDING_SRC}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={cn(
+          "pointer-events-none absolute left-[31%] top-[5%] z-20 h-[70%] w-auto select-none object-contain",
+          standingClassName,
+        )}
+        style={standingStyle}
+      />
+    </>
+  );
+}
 
 export interface BrandLogoProps {
   locale?: Locale;
   showSublabel?: boolean;
   size?: "sm" | "default" | "lg";
+  markVisible?: boolean;
+  isDockTarget?: boolean;
   className?: string;
 }
 
 const SIZES = {
-  sm: { emblem: 24, wordmark: "text-lg", sub: "text-[10px]" },
-  default: { emblem: 28, wordmark: "text-xl", sub: "text-[11px]" },
-  lg: { emblem: 36, wordmark: "text-2xl", sub: "text-xs" },
+  sm: { emblem: "size-8", wordmark: "text-lg", sub: "text-[10px]" },
+  default: { emblem: "size-9 sm:size-10", wordmark: "text-xl", sub: "text-[11px]" },
+  lg: { emblem: "size-11", wordmark: "text-2xl", sub: "text-xs" },
 } as const;
 
 /**
- * Iona (আয়না) typographic wordmark paired with a quiet geometric mirror-arch
- * hairline emblem in deep plum (#5B2333) and muted brass (#B68D40).
+ * Shared Iona (আয়না) brand logo: stacked gold & white-stone filigree bangles
+ * paired with the typographic wordmark.
  */
 export function BrandLogo({
   locale = DEFAULT_LOCALE,
   showSublabel = false,
   size = "default",
+  markVisible = true,
+  isDockTarget = false,
   className,
 }: BrandLogoProps) {
   const dim = SIZES[size];
 
   return (
-    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
-      <svg
-        width={dim.emblem}
-        height={dim.emblem}
-        viewBox="0 0 32 32"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
+    <span className={cn("inline-flex items-center gap-2 select-none", className)}>
+      <span
+        {...(isDockTarget ? { [BANGLE_DOCK_ATTR]: "true" } : {})}
         aria-hidden="true"
-        className="shrink-0"
+        className={cn(
+          "relative inline-block shrink-0",
+          dim.emblem,
+          markVisible ? "opacity-100" : "opacity-0",
+        )}
       >
-        <rect
-          x="1"
-          y="1"
-          width="30"
-          height="30"
-          rx="8"
-          fill="#FAF8F5"
-          stroke="#E7E0D6"
-          strokeWidth="1"
-        />
-        <path
-          d="M16 6.5L23.5 16L16 25.5L8.5 16L16 6.5Z"
-          stroke="#5B2333"
-          strokeWidth="1.25"
-          strokeLinejoin="round"
-        />
-        <circle cx="16" cy="16" r="2.2" fill="#B68D40" />
-      </svg>
+        <BanglePairLayers />
+      </span>
 
       <span className="flex flex-col leading-none">
         <span
