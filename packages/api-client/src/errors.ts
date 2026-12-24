@@ -158,12 +158,57 @@ export function parseApiError(error: unknown, fallbackMessage = "কিছু �
   });
 }
 
+const EN_ERROR_BY_CODE = {
+  VALIDATION_ERROR: "Invalid input. Please check all fields and try again.",
+  AUTHENTICATION_REQUIRED: "Please sign in first.",
+  INVALID_TOKEN: "Your session has expired or is invalid. Please sign in again.",
+  INVALID_TOKEN_TYPE: "Invalid session token.",
+  PERMISSION_DENIED: "You do not have permission to perform this action.",
+  STAFF_REQUIRED: "This action is restricted to staff members.",
+  ORIGIN_NOT_ALLOWED: "Request origin is not allowed.",
+  CSRF_INVALID: "Security verification (CSRF) failed. Please reload the page and try again.",
+  RATE_LIMITED: "Too many requests. Please wait a moment and try again.",
+  NOT_FOUND: "Requested resource was not found.",
+  CONFLICT: "A conflict occurred with the current state.",
+  DUPLICATE_SKU: "This SKU is already in use.",
+  COUPON_INVALID: "This coupon code is invalid or expired.",
+  OUT_OF_STOCK: "This item is currently out of stock.",
+  INSUFFICIENT_STOCK: "Not enough stock available for the requested quantity.",
+  NETWORK_ERROR: "Unable to reach the server. Please check your connection.",
+  TIMEOUT: "Request timed out. Please try again.",
+  UNKNOWN_ERROR: "Something went wrong. Please try again.",
+} as const;
+
+function getPreferredLocale(): "en" | "bn" {
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.localStorage.getItem("iona_locale");
+      if (stored === "bn" || stored === "en") return stored;
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return "en";
+}
+
+function localizeApiMessage(code: string, status: number, rawMessage: string): string {
+  if (getPreferredLocale() !== "en") return rawMessage;
+  const mapped = (EN_ERROR_BY_CODE as Record<string, string>)[code];
+  if (mapped) return mapped;
+  if (status === 401) return EN_ERROR_BY_CODE.AUTHENTICATION_REQUIRED;
+  if (status === 403) return EN_ERROR_BY_CODE.PERMISSION_DENIED;
+  if (status === 404) return EN_ERROR_BY_CODE.NOT_FOUND;
+  if (status === 422) return EN_ERROR_BY_CODE.VALIDATION_ERROR;
+  if (status === 429) return EN_ERROR_BY_CODE.RATE_LIMITED;
+  if (status >= 500) return "Server error. Please try again in a moment.";
+  return rawMessage;
+}
+
 export function getErrorMessage(
   error: unknown,
   fallbackBn = "কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন",
 ): string {
-  if (error instanceof ApiError) {
-    return error.message || fallbackBn;
-  }
-  return parseApiError(error, fallbackBn).message;
+  const parsed = error instanceof ApiError ? error : parseApiError(error, fallbackBn);
+  const raw = parsed.message || fallbackBn;
+  return localizeApiMessage(parsed.code, parsed.status, raw);
 }
