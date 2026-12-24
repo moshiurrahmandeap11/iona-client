@@ -163,7 +163,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             collapsed ? "justify-center px-2" : "justify-between",
           )}
         >
-          <Link href="/" className="min-w-0">
+          <a href={storeUrl} className="min-w-0">
             {collapsed ? (
               <span className="inline-flex size-9 items-center justify-center rounded-lg border border-[#E7E0D6] bg-[#FAF8F5] font-serif text-base font-semibold text-[#5B2333]">
                 {locale === "bn" ? "আ" : "I"}
@@ -176,7 +176,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
                 </Badge>
               </span>
             )}
-          </Link>
+          </a>
         </div>
 
         <SidebarNavContent collapsed={collapsed} />
@@ -210,10 +210,16 @@ function AdminShellInner({ children }: { children: ReactNode }) {
         <SheetContent side="left" className="flex w-[272px] flex-col bg-white p-0">
           <SheetHeader className="flex h-16 flex-row items-center justify-between border-b border-[#EFEAE2] px-4 py-0">
             <SheetTitle className="flex items-center gap-2 text-left">
-              <BrandLogo locale={locale} size="sm" />
-              <Badge variant="accent" className="text-[10px]">
-                {pickLang("Admin", "অ্যাডমিন", locale)}
-              </Badge>
+              <a
+                href={storeUrl}
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2"
+              >
+                <BrandLogo locale={locale} size="sm" />
+                <Badge variant="accent" className="text-[10px]">
+                  {pickLang("Admin", "অ্যাডমিন", locale)}
+                </Badge>
+              </a>
             </SheetTitle>
           </SheetHeader>
           <SidebarNavContent
