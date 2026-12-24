@@ -25,9 +25,9 @@ export function SidebarNav({ onNavigate, onLogout, isLoggingOut }: SidebarNavPro
   return (
     <div className="flex h-full flex-col bg-white">
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E7E0D6] px-5">
-        <Link href="/" onClick={onNavigate} className="focus:outline-none">
+        <a href={storeUrl} onClick={onNavigate} className="focus:outline-none">
           <BrandLogo locale={locale} showSublabel size="sm" />
-        </Link>
+        </a>
       </div>
 
       <nav
