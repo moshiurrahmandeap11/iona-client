@@ -8,7 +8,7 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
   return (
-    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-12 text-sm text-[#6F655E]">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-12 text-sm text-[#6F655E]">Loading…</div>}>
       <CatalogView categorySlug={slug} />
     </Suspense>
   );
