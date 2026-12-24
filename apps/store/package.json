@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start -p 4050",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint"
+    "lint": "next lint",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.26",
@@ -16,21 +20,30 @@
     "@iona/ui": "workspace:*",
     "@iona/utils": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
+    "@vinext/cloudflare": "^1.5.1",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.94.0",
+    "react-server-dom-webpack": "^19.3.1",
     "sonner": "^2.0.8",
+    "vinext": "^1.4.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@iona/config": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.4.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
-  }
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5"
+  },
+  "type": "module"
 }

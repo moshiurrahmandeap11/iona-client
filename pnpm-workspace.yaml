@@ -1,6 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+allowBuilds:
+  workerd: true
 minimumReleaseAgeExclude:
   - "@hookform/resolvers@7.0.26"
   - axios@1.23.0
