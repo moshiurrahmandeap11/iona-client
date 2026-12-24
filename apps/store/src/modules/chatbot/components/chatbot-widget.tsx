@@ -9,6 +9,7 @@ import {
 import { useLocale } from "@iona/auth";
 import { Button, Input, toast } from "@iona/ui";
 import { cn, formatMoney, pickLang } from "@iona/utils";
+import { MarkdownText } from "@iona/ui";
 import {
   ArrowRight,
   Headset,
@@ -295,13 +296,18 @@ export function ChatbotWidget() {
                         : "rounded-bl-sm border border-[#E7E0D6] bg-white text-[#1F1A17]",
                   )}
                 >
-                  {msg.content ||
-                    (msg.isStreaming ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#6F655E]">
-                        <Loader2 className="size-3.5 animate-spin" />
-                        {statusText || (locale === "bn" ? "উত্তর তৈরি হচ্ছে..." : "Thinking...")}
-                      </span>
-                    ) : null)}
+                  {msg.content ? (
+                    msg.role === "assistant" && !msg.error ? (
+                      <MarkdownText content={msg.content} />
+                    ) : (
+                      msg.content
+                    )
+                  ) : msg.isStreaming ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[#6F655E]">
+                      <Loader2 className="size-3.5 animate-spin" />
+                      {statusText || (locale === "bn" ? "উত্তর তৈরি হচ্ছে..." : "Thinking...")}
+                    </span>
+                  ) : null}
                 </div>
 
                 {/* Grounded DB product cards */}
