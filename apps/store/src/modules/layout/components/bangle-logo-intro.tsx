@@ -67,7 +67,7 @@ export function BangleDockMark({
       {...{ [BANGLE_DOCK_ATTR]: "true" }}
       aria-hidden="true"
       className={cn(
-        "relative inline-block size-9 shrink-0 transition-opacity duration-200 sm:size-10",
+        "relative inline-block size-9 shrink-0 sm:size-10",
         visible ? "opacity-100" : "opacity-0",
         className,
       )}
@@ -77,13 +77,14 @@ export function BangleDockMark({
   );
 }
 
-type IntroPhase = "idle" | "enter" | "gather" | "dock" | "done";
+type IntroPhase = "idle" | "enter" | "gather" | "dock" | "handoff" | "done";
 
 /**
  * Launch animation:
- * 1. Both separate bangle objects fly into the center of the viewport.
+ * 1. Both separate bangle objects fly into the center over a frosted blurred backdrop.
  * 2. They come together in the exact stacked pose from the reference photo.
- * 3. Together they shrink & glide smoothly to the left of the IONA logo in the header.
+ * 3. Together they shrink & glide smoothly to the left of the IONA logo in the header
+ *    with a zero-blink seamless handoff.
  */
 export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
   const [phase, setPhase] = useState<IntroPhase>("idle");
@@ -110,6 +111,8 @@ export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
 
     let raf1 = 0;
     let raf2 = 0;
+    let rafHandoff1 = 0;
+    let rafHandoff2 = 0;
     const timers: number[] = [];
 
     raf1 = window.requestAnimationFrame(() => {
@@ -142,17 +145,26 @@ export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
       }, 1350),
     );
 
-    // Reveal the real docked header mark and clean up the overlay
+    // Seamless zero-blink handoff:
+    // 1. Reveal the real header dock mark underneath while the flying overlay is still on top.
+    // 2. Unmount the overlay two animation frames later so the browser has already painted the dock mark.
     timers.push(
       window.setTimeout(() => {
-        setPhase("done");
+        setPhase("handoff");
         onComplete?.();
-      }, 2250),
+        rafHandoff1 = window.requestAnimationFrame(() => {
+          rafHandoff2 = window.requestAnimationFrame(() => {
+            setPhase("done");
+          });
+        });
+      }, 2200),
     );
 
     return () => {
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
+      window.cancelAnimationFrame(rafHandoff1);
+      window.cancelAnimationFrame(rafHandoff2);
       for (const id of timers) window.clearTimeout(id);
     };
   }, [onComplete]);
@@ -160,7 +172,7 @@ export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
   if (phase === "idle" || phase === "done") return null;
 
   const isEntering = phase === "enter";
-  const isDocking = phase === "dock";
+  const isDocking = phase === "dock" || phase === "handoff";
 
   return (
     <div
@@ -169,10 +181,10 @@ export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
         "pointer-events-none fixed inset-0 z-[100] flex items-center justify-center",
       )}
     >
-      {/* Cream backdrop fades out as the bangles travel to the header */}
+      {/* Translucent frosted glass backdrop fades out smoothly as the bangles glide to the logo */}
       <div
         className={cn(
-          "absolute inset-0 bg-[#FAF8F5] transition-opacity duration-700 ease-out",
+          "absolute inset-0 bg-[#FAF8F5]/40 backdrop-blur-md transition-opacity duration-700 ease-out",
           isDocking ? "opacity-0" : "opacity-100",
         )}
       />
@@ -194,7 +206,7 @@ export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
         {/* Subtle warm ambient glow while united in the center */}
         <div
           className={cn(
-            "absolute inset-6 rounded-full bg-[radial-gradient(circle,rgba(182,141,64,0.22)_0%,rgba(182,141,64,0)_70%)] transition-opacity duration-500",
+            "absolute inset-6 rounded-full bg-[radial-gradient(circle,rgba(182,141,64,0.26)_0%,rgba(182,141,64,0)_70%)] transition-opacity duration-500",
             phase === "gather" ? "opacity-100" : "opacity-0",
           )}
         />
@@ -205,10 +217,11 @@ export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
             transform: isEntering
               ? "translate(-52vw, 18vh) rotate(-20deg) scale(0.82)"
               : "translate(0px, 0px) rotate(0deg) scale(1)",
-            transition: isDocking
-              ? "none"
-              : "transform 920ms cubic-bezier(0.16, 1, 0.3, 1), opacity 500ms ease-out",
-            filter: "drop-shadow(0 14px 20px rgba(31, 26, 23, 0.16))",
+            transition:
+              "transform 920ms cubic-bezier(0.16, 1, 0.3, 1), opacity 500ms ease-out, filter 600ms ease-out",
+            filter: isDocking
+              ? "drop-shadow(0 0px 0px rgba(31, 26, 23, 0))"
+              : "drop-shadow(0 14px 20px rgba(31, 26, 23, 0.16))",
             willChange: "transform, opacity",
           }}
           standingStyle={{
@@ -216,10 +229,11 @@ export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
             transform: isEntering
               ? "translate(52vw, -24vh) rotate(24deg) scale(0.82)"
               : "translate(0px, 0px) rotate(0deg) scale(1)",
-            transition: isDocking
-              ? "none"
-              : "transform 980ms cubic-bezier(0.16, 1, 0.3, 1), opacity 500ms ease-out",
-            filter: "drop-shadow(0 16px 22px rgba(31, 26, 23, 0.18))",
+            transition:
+              "transform 980ms cubic-bezier(0.16, 1, 0.3, 1), opacity 500ms ease-out, filter 600ms ease-out",
+            filter: isDocking
+              ? "drop-shadow(0 0px 0px rgba(31, 26, 23, 0))"
+              : "drop-shadow(0 16px 22px rgba(31, 26, 23, 0.18))",
             willChange: "transform, opacity",
           }}
         />
