@@ -38,37 +38,48 @@ export interface GuardProps {
 }
 
 function DefaultLoadingFallback() {
+  const { locale } = useSession();
   return (
     <div className="flex min-h-[40vh] items-center justify-center p-6 text-sm text-[#6F655E]">
-      লোড হচ্ছে…
+      {locale === "bn" ? "লোড হচ্ছে…" : "Loading…"}
     </div>
   );
 }
 
 function DefaultUnauthenticatedFallback({ loginUrl }: { loginUrl?: string }) {
+  const { locale } = useSession();
   const href = loginUrl || buildLoginUrl(typeof window !== "undefined" ? window.location.href : undefined);
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-      <h2 className="font-serif text-xl font-medium text-[#1F1A17]">সাইন ইন প্রয়োজন</h2>
+      <h2 className="font-serif text-xl font-medium text-[#1F1A17]">
+        {locale === "bn" ? "সাইন ইন প্রয়োজন" : "Sign in required"}
+      </h2>
       <p className="text-sm text-[#6F655E]">
-        এই পেজটি দেখতে আপনার অ্যাকাউন্টে সাইন ইন করুন।
+        {locale === "bn"
+          ? "এই পেজটি দেখতে আপনার অ্যাকাউন্টে সাইন ইন করুন।"
+          : "Please sign in to your account to view this page."}
       </p>
       <a
         href={href}
         className="inline-flex h-10 items-center justify-center rounded-lg bg-[#5B2333] px-5 text-sm font-medium text-white transition-colors hover:bg-[#461A26]"
       >
-        লগইন করুন
+        {locale === "bn" ? "লগইন করুন" : "Sign In"}
       </a>
     </div>
   );
 }
 
 function DefaultForbiddenFallback() {
+  const { locale } = useSession();
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
-      <h2 className="font-serif text-xl font-medium text-[#1F1A17]">অনুমতি নেই</h2>
+      <h2 className="font-serif text-xl font-medium text-[#1F1A17]">
+        {locale === "bn" ? "অনুমতি নেই" : "Access denied"}
+      </h2>
       <p className="text-sm text-[#6F655E]">
-        এই অংশটি দেখার জন্য আপনার প্রয়োজনীয় পারমিশন নেই।
+        {locale === "bn"
+          ? "এই অংশটি দেখার জন্য আপনার প্রয়োজনীয় পারমিশন নেই।"
+          : "You do not have permission to view this section."}
       </p>
     </div>
   );
