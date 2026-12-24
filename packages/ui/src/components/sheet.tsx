@@ -18,7 +18,7 @@ export const SheetOverlay = React.forwardRef<
   <RadixDialog.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-[#1F1A17]/40 backdrop-blur-[2px] data-[state=open]:animate-[iona-fade-in_160ms_ease-out] data-[state=closed]:animate-[iona-fade-out_120ms_ease-in]",
+      "iona-sheet-overlay fixed inset-0 z-50 bg-[#1F1A17]/40 backdrop-blur-[2px]",
       className,
     )}
     {...props}
@@ -27,18 +27,14 @@ export const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = "SheetOverlay";
 
 const sheetVariants = cva(
-  "fixed z-50 flex flex-col bg-[#FAF8F5] shadow-[0_16px_40px_rgba(31,26,23,0.16)] focus:outline-none",
+  "iona-sheet-panel fixed z-50 flex flex-col bg-[#FAF8F5] shadow-[0_16px_40px_rgba(31,26,23,0.16)] focus:outline-none will-change-transform",
   {
     variants: {
       side: {
-        right:
-          "inset-y-0 right-0 h-full w-[min(420px,100vw)] border-l border-[#E7E0D6] data-[state=open]:animate-[iona-sheet-in-right_220ms_var(--iona-ease)]",
-        left:
-          "inset-y-0 left-0 h-full w-[min(320px,88vw)] border-r border-[#E7E0D6] data-[state=open]:animate-[iona-sheet-in-left_220ms_var(--iona-ease)]",
-        bottom:
-          "inset-x-0 bottom-0 max-h-[88vh] rounded-t-2xl border-t border-[#E7E0D6] data-[state=open]:animate-[iona-sheet-in-bottom_220ms_var(--iona-ease)]",
-        top:
-          "inset-x-0 top-0 max-h-[88vh] rounded-b-2xl border-b border-[#E7E0D6] data-[state=open]:animate-[iona-sheet-in-top_220ms_var(--iona-ease)]",
+        right: "inset-y-0 right-0 h-full w-[min(420px,100vw)] border-l border-[#E7E0D6]",
+        left: "inset-y-0 left-0 h-full w-[min(320px,88vw)] border-r border-[#E7E0D6]",
+        bottom: "inset-x-0 bottom-0 max-h-[88vh] rounded-t-2xl border-t border-[#E7E0D6]",
+        top: "inset-x-0 top-0 max-h-[88vh] rounded-b-2xl border-b border-[#E7E0D6]",
       },
     },
     defaultVariants: {
@@ -61,6 +57,7 @@ export const SheetContent = React.forwardRef<
     <SheetOverlay />
     <RadixDialog.Content
       ref={ref}
+      data-side={side ?? "right"}
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >
