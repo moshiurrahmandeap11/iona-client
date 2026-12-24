@@ -36,6 +36,7 @@ export { EmptyState, type EmptyStateProps } from "./components/empty-state";
 export { Input, type InputProps } from "./components/input";
 export { Label, type LabelProps } from "./components/label";
 export { LanguageToggle, type LanguageToggleProps } from "./components/language-toggle";
+export { MarkdownText } from "./components/markdown-text";
 export { Pagination, type PaginationProps } from "./components/pagination";
 export { PriceDisplay, type PriceDisplayProps } from "./components/price-display";
 export {
