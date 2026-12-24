@@ -416,12 +416,9 @@ export function ChatbotWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={locale === "bn" ? "আয়না সহকারী খুলুন" : "Open Iona Assistant"}
-          className="inline-flex h-12 items-center gap-2 rounded-full border border-[#461A26] bg-[#5B2333] px-4 text-sm font-medium text-white shadow-[0_8px_24px_rgba(91,35,51,0.28)] transition-transform hover:-translate-y-0.5 hover:bg-[#461A26]"
+          className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full border border-[#461A26] bg-[#5B2333] text-white shadow-[0_8px_24px_rgba(91,35,51,0.28)] transition-transform hover:-translate-y-0.5 hover:bg-[#461A26]"
         >
-          <MessageSquareText className="size-4.5" />
-          <span className="hidden sm:inline">
-            {locale === "bn" ? "সহকারী" : "Assistant"}
-          </span>
+          <MessageSquareText className="size-5" />
         </button>
       )}
     </div>
