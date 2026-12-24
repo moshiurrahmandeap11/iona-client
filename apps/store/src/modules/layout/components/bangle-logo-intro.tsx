@@ -1,81 +1,13 @@
 "use client";
 
+import {
+  BANGLE_DOCK_ATTR,
+  BANGLE_FLAT_SRC,
+  BANGLE_STANDING_SRC,
+  BanglePairLayers,
+} from "@iona/ui";
 import { cn } from "@iona/utils";
 import { useEffect, useState } from "react";
-
-export const BANGLE_DOCK_ATTR = "data-iona-bangle-dock";
-
-const STANDING_SRC = "/images/bangle-standing.png";
-const FLAT_SRC = "/images/bangle-flat.png";
-
-/**
- * Exact stacked geometry matching the reference composition:
- * - flat horizontal bangle anchored near the bottom
- * - standing vertical bangle resting inside/above it
- */
-export function BanglePairLayers({
-  flatClassName,
-  standingClassName,
-  flatStyle,
-  standingStyle,
-}: {
-  flatClassName?: string;
-  standingClassName?: string;
-  flatStyle?: React.CSSProperties;
-  standingStyle?: React.CSSProperties;
-}) {
-  return (
-    <>
-      <img
-        src={FLAT_SRC}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className={cn(
-          "pointer-events-none absolute bottom-[3%] left-[5%] z-10 w-[90%] select-none object-contain",
-          flatClassName,
-        )}
-        style={flatStyle}
-      />
-      <img
-        src={STANDING_SRC}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className={cn(
-          "pointer-events-none absolute left-[31%] top-[5%] z-20 h-[70%] w-auto select-none object-contain",
-          standingClassName,
-        )}
-        style={standingStyle}
-      />
-    </>
-  );
-}
-
-/**
- * Permanent docked bangle mark placed to the left of the IONA wordmark.
- */
-export function BangleDockMark({
-  visible = true,
-  className,
-}: {
-  visible?: boolean;
-  className?: string;
-}) {
-  return (
-    <span
-      {...{ [BANGLE_DOCK_ATTR]: "true" }}
-      aria-hidden="true"
-      className={cn(
-        "relative inline-block size-9 shrink-0 sm:size-10",
-        visible ? "opacity-100" : "opacity-0",
-        className,
-      )}
-    >
-      <BanglePairLayers />
-    </span>
-  );
-}
 
 type IntroPhase = "idle" | "enter" | "gather" | "dock" | "handoff" | "done";
 
@@ -103,9 +35,9 @@ export function BangleLogoIntro({ onComplete }: { onComplete?: () => void }) {
 
     // Preload both PNGs immediately
     const img1 = new window.Image();
-    img1.src = STANDING_SRC;
+    img1.src = BANGLE_STANDING_SRC;
     const img2 = new window.Image();
-    img2.src = FLAT_SRC;
+    img2.src = BANGLE_FLAT_SRC;
 
     setPhase("enter");
 
