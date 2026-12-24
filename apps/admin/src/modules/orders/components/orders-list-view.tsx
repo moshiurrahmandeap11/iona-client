@@ -27,7 +27,7 @@ import {
   getStatusLabel,
 } from "@iona/ui";
 import { formatCount, formatDateTime, formatMoney, pickLang, toTelHref } from "@iona/utils";
-import { Download, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { Download, Eye, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -37,6 +37,7 @@ import {
   useOrdersList,
 } from "../hooks/use-orders";
 import {
+  ALLOWED_ORDER_TRANSITIONS,
   ORDER_SOURCES,
   ORDER_STATUS_OPTIONS,
   PAYMENT_STATUS_OPTIONS,
@@ -58,6 +59,7 @@ export function OrdersListView() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkStatus, setBulkStatus] = useState<OrderStatus>("confirmed");
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -175,8 +177,8 @@ export function OrdersListView() {
 
       {/* Filter Bar */}
       <Card className="p-4">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
-          <div className="relative xl:col-span-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[220px] flex-1">
             <Search
               size={15}
               className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#8E847C]"
@@ -200,7 +202,7 @@ export function OrdersListView() {
               setPage(1);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[160px]">
               <SelectValue placeholder={pickLang("Order status", "অর্ডার স্ট্যাটাস", locale)} />
             </SelectTrigger>
             <SelectContent>
@@ -222,7 +224,7 @@ export function OrdersListView() {
               setPage(1);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[160px]">
               <SelectValue placeholder={pickLang("Payment", "পেমেন্ট", locale)} />
             </SelectTrigger>
             <SelectContent>
@@ -244,7 +246,7 @@ export function OrdersListView() {
               setPage(1);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[150px]">
               <SelectValue placeholder={pickLang("Source", "উৎস", locale)} />
             </SelectTrigger>
             <SelectContent>
@@ -259,7 +261,7 @@ export function OrdersListView() {
             </SelectContent>
           </Select>
 
-          <div className="flex items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
             <Input
               type="date"
               value={dateFrom}
@@ -268,7 +270,7 @@ export function OrdersListView() {
                 setPage(1);
               }}
               aria-label={pickLang("From date", "শুরু তারিখ", locale)}
-              className="text-xs"
+              className="min-w-0 text-xs sm:w-[140px]"
             />
             <Input
               type="date"
@@ -278,7 +280,7 @@ export function OrdersListView() {
                 setPage(1);
               }}
               aria-label={pickLang("To date", "শেষ তারিখ", locale)}
-              className="text-xs"
+              className="min-w-0 text-xs sm:w-[140px]"
             />
           </div>
         </div>
@@ -372,14 +374,18 @@ export function OrdersListView() {
                 <TableHead className="text-right">{pickLang("Total", "মোট", locale)}</TableHead>
                 <TableHead className="text-right">{pickLang("COD Due", "বকেয়া COD", locale)}</TableHead>
                 <TableHead>{pickLang("Date", "তারিখ", locale)}</TableHead>
+                <TableHead className="text-right">{pickLang("Actions", "অ্যাকশন", locale)}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orders.map((order) => (
-                <TableRow
-                  key={order.id}
-                  data-state={selectedIds.includes(order.id) ? "selected" : undefined}
-                >
+              {orders.map((order) => {
+                const nextStatuses = ALLOWED_ORDER_TRANSITIONS[order.status] ?? [];
+                const isRowUpdating = updatingOrderId === order.id && bulkUpdate.isPending;
+                return (
+                  <TableRow
+                    key={order.id}
+                    data-state={selectedIds.includes(order.id) ? "selected" : undefined}
+                  >
                   <TableCell>
                     <Checkbox
                       checked={selectedIds.includes(order.id)}
@@ -436,8 +442,58 @@ export function OrdersListView() {
                   <TableCell className="whitespace-nowrap text-xs text-[#6F655E]">
                     {formatDateTime(order.created_at, locale)}
                   </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Can permission="order:update">
+                        {nextStatuses.length > 0 ? (
+                          <Select
+                            value=""
+                            disabled={isRowUpdating}
+                            onValueChange={(nextStatus) => {
+                              setUpdatingOrderId(order.id);
+                              bulkUpdate.mutate(
+                                {
+                                  order_ids: [order.id],
+                                  status: nextStatus as OrderStatus,
+                                },
+                                {
+                                  onSettled: () => setUpdatingOrderId(null),
+                                },
+                              );
+                            }}
+                          >
+                            <SelectTrigger className="h-8 w-[136px] text-xs">
+                              <SelectValue
+                                placeholder={
+                                  isRowUpdating
+                                    ? pickLang("Updating…", "আপডেট হচ্ছে…", locale)
+                                    : pickLang("Update…", "বদলান…", locale)
+                                }
+                              />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {nextStatuses.map((next) => (
+                                <SelectItem key={next} value={next}>
+                                  {getStatusLabel(next, "order", locale)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : null}
+                      </Can>
+                      <Button asChild variant="ghost" size="icon-sm">
+                        <Link
+                          href={`/orders/${order.id}`}
+                          aria-label={pickLang("View order", "অর্ডার দেখুন", locale)}
+                        >
+                          <Eye size={15} />
+                        </Link>
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         )}
