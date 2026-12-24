@@ -1,6 +1,13 @@
 export { Avatar, AvatarFallback, AvatarImage } from "./components/avatar";
 export { Badge, badgeVariants, type BadgeProps } from "./components/badge";
-export { BrandLogo, type BrandLogoProps } from "./components/brand-logo";
+export {
+  BANGLE_DOCK_ATTR,
+  BANGLE_FLAT_SRC,
+  BANGLE_STANDING_SRC,
+  BanglePairLayers,
+  BrandLogo,
+  type BrandLogoProps,
+} from "./components/brand-logo";
 export { Button, buttonVariants, type ButtonProps } from "./components/button";
 export {
   Card,
