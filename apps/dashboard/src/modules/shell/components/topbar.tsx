@@ -50,9 +50,9 @@ export function Topbar({ onOpenMobileMenu, onLogout, isLoggingOut }: TopbarProps
           <Menu size={20} />
         </Button>
 
-        <Link href="/" className="lg:hidden">
+        <a href={storeUrl} className="lg:hidden">
           <BrandLogo locale={locale} size="sm" />
-        </Link>
+        </a>
 
         <div className="hidden min-w-0 flex-col lg:flex">
           <h1 className="truncate font-serif text-lg font-medium text-[#1F1A17]">
