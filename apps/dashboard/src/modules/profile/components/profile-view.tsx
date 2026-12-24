@@ -186,7 +186,7 @@ export function ProfileView() {
               <CardDescription>{user?.email}</CardDescription>
               {user?.created_at ? (
                 <p className="text-xs text-[#8E847C]">
-                  {pickLang("Member since ", "সদস্য হওয়ার তারিখ: ", locale)}
+                  {pickLang("Member since", "সদস্য হওয়ার তারিখ:", locale)}{" "}
                   {formatDate(user.created_at, locale)}
                 </p>
               ) : null}
