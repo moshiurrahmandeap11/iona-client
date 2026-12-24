@@ -19,7 +19,9 @@ export function StoreFooter() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand & Netrokona Origin */}
           <div className="space-y-4">
-            <BrandLogo locale={locale} showSublabel size="lg" />
+            <Link href="/" className="inline-block" aria-label="Iona Home">
+              <BrandLogo locale={locale} showSublabel size="lg" />
+            </Link>
             <p className="text-sm leading-relaxed text-[#6F655E]">
               {locale === "bn"
                 ? "নেত্রকোনা থেকে হাতে বাছাইকৃত মার্জিত বোরকা, রঙিন কাচের চুড়ি ও কারুশিল্প পণ্য সারা বাংলাদেশে পৌঁছে দিচ্ছি।"
