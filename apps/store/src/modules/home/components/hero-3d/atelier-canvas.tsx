@@ -1,41 +1,43 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { AtelierLook } from "./atelier-looks";
-import { AtelierMorphScene } from "./atelier-morph-scene";
+import type { GlbPreset } from "./atelier-looks";
+import { IonaGlbAtelier } from "./iona-glb-atelier";
 
 interface AtelierCanvasProps {
-  activeLook: AtelierLook;
-  allLooks: readonly AtelierLook[];
-  scrollProgress: number;
+  activePreset: GlbPreset;
+  exploded: boolean;
+  resetSignal: number;
   onReady?: () => void;
+  onLoading?: (loading: boolean) => void;
   onFallback?: () => void;
 }
 
 export function AtelierCanvas({
-  activeLook,
-  allLooks,
-  scrollProgress,
+  activePreset,
+  exploded,
+  resetSignal,
   onReady,
+  onLoading,
   onFallback,
 }: AtelierCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const sceneRef = useRef<AtelierMorphScene | null>(null);
-  const initialLookRef = useRef<AtelierLook>(activeLook);
-  const allLooksRef = useRef<readonly AtelierLook[]>(allLooks);
+  const engineRef = useRef<IonaGlbAtelier | null>(null);
+  const initPresetRef = useRef<GlbPreset>(activePreset);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     try {
-      const instance = new AtelierMorphScene(el, initialLookRef.current, allLooksRef.current, {
-        onFirstFrame: () => onReady?.(),
+      const instance = new IonaGlbAtelier(el, initPresetRef.current, {
+        onFirstModelReady: () => onReady?.(),
+        onModelLoading: (l) => onLoading?.(l),
         onFallback: () => onFallback?.(),
       });
-      sceneRef.current = instance;
+      engineRef.current = instance;
       return () => {
         instance.dispose();
-        sceneRef.current = null;
+        engineRef.current = null;
       };
     } catch {
       onFallback?.();
@@ -45,18 +47,22 @@ export function AtelierCanvas({
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.setLook(activeLook);
-  }, [activeLook]);
+    engineRef.current?.setPreset(activePreset);
+  }, [activePreset]);
 
   useEffect(() => {
-    sceneRef.current?.setScrollProgress(scrollProgress);
-  }, [scrollProgress]);
+    engineRef.current?.setExploded(exploded);
+  }, [exploded]);
+
+  useEffect(() => {
+    if (resetSignal > 0) engineRef.current?.resetView();
+  }, [resetSignal]);
 
   return (
     <div
       ref={containerRef}
       className="h-full w-full select-none"
-      aria-label="Interactive 3D try-on lookbook for Sharee, Bangles and Borka"
+      aria-label="Interactive 3D GLB model viewer for Sharee, Bangles and Borka"
     />
   );
 }
