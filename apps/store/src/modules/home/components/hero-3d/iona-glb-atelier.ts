@@ -203,6 +203,9 @@ export class IonaBanglesAtelier {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
+    // Never hijack mouse-wheel / trackpad page scrolling over the hero; use Front/Top/Detail for zooming.
+    this.controls.enableZoom = false;
+    this.renderer.domElement.style.touchAction = "pan-y";
     this.controls.minDistance = 1.35;
     this.controls.maxDistance = 5.6;
     this.controls.minPolarAngle = 0.12;
