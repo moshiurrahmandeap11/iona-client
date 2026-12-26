@@ -264,12 +264,8 @@ function createOrnateLogoBangle(
   return group;
 }
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
-}
-
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function easeSineInOut(t: number): number {
+  return -(Math.cos(Math.PI * t) - 1) / 2;
 }
 
 /**
@@ -310,6 +306,12 @@ export class BangleScrollScene {
   private targetScroll = 0;
   private smoothScroll = 0;
   private targetZLayer: "front" | "back" = "front";
+  private poseInitialized = false;
+  private curPos = new THREE.Vector3();
+  private curScale = 1;
+  private curRot = new THREE.Euler();
+  private curSep = 0;
+  private curOpacity = 1;
 
   constructor(
     container: HTMLElement,
@@ -453,9 +455,13 @@ export class BangleScrollScene {
     const dt = Math.min((now - this.lastTime) / 1000, 0.05);
     this.lastTime = now;
     this.elapsed += dt;
-    const lerp = 1 - Math.exp(-8.5 * dt);
 
-    this.smoothScroll = THREE.MathUtils.lerp(this.smoothScroll, this.targetScroll, 1 - Math.exp(-10 * dt));
+    // Silky, weightless damping so fast wheel scrolling feels like one continuous fluid glide!
+    const scrollLerp = 1 - Math.exp(-3.8 * dt);
+    const poseLerp = 1 - Math.exp(-4.6 * dt);
+    const matLerp = 1 - Math.exp(-5.0 * dt);
+
+    this.smoothScroll = THREE.MathUtils.lerp(this.smoothScroll, this.targetScroll, scrollLerp);
 
     const heroEl = document.getElementById("iona-hero-stage");
     const slotEl = document.getElementById("iona-category-bangle-slot");
@@ -473,7 +479,7 @@ export class BangleScrollScene {
     const footerRect = footerSlotEl ? footerSlotEl.getBoundingClientRect() : null;
     const isDesktop = this.width >= 768;
 
-    // Act 0 origin: visible RIGHT beside the hero bangle stack on the pedestal from scrollY = 0!
+    // Act 0 origin: resting cleanly beside the hero bangle stack from scrollY = 0
     const originPxX = isDesktop ? heroRect.left + heroRect.width * 0.725 : heroRect.left + heroRect.width * 0.76;
     const originPxY = isDesktop ? heroRect.top + heroRect.height * 0.675 : heroRect.top + heroRect.height * 0.28;
     const originSizePx = isDesktop ? 132 : 76;
@@ -483,37 +489,37 @@ export class BangleScrollScene {
     const slotPxY = slotRect.top + slotRect.height * 0.5;
     const slotSizePx = Math.max(slotRect.width * 1.15, isDesktop ? 48 : 38);
 
-    // Act 2: background watermark center drifting behind mid-page sections
-    const wmPxX = isDesktop ? this.width * 0.56 : this.width * 0.52;
+    // Act 2: subtle atmospheric background watermark center
+    const wmPxX = isDesktop ? this.width * 0.54 : this.width * 0.52;
     const wmPxY = this.height * 0.52;
-    const wmSizePx = Math.min(this.width, this.height) * (isDesktop ? 0.78 : 0.88);
+    const wmSizePx = Math.min(this.width, this.height) * (isDesktop ? 0.74 : 0.84);
 
-    // Act 3 target: exact center of Footer IONA logo emblem!
+    // Act 3 target: exact center of Footer IONA logo emblem
     const fPxX = footerRect ? footerRect.left + footerRect.width * 0.5 : slotPxX;
     const fPxY = footerRect ? footerRect.top + footerRect.height * 0.5 : this.height * 0.8;
     const fSizePx = footerRect ? Math.max(footerRect.width * 1.05, 44) : 44;
 
-    const heroScroll = Math.max(0, this.smoothScroll);
-    const flightEndScroll = Math.max(
-      260,
-      this.smoothScroll + slotRect.top - this.height * 0.56,
-    );
-    const p1 = THREE.MathUtils.clamp((heroScroll - 24) / Math.max(flightEndScroll - 24, 180), 0, 1);
+    // Wide, overlapping gentle transition windows (ZERO sudden snapping between checkpoints!)
+    const slotDockTop = this.height * 0.44;
+    const flightEndScroll = Math.max(320, this.smoothScroll + slotRect.top - slotDockTop);
+    const p1 = THREE.MathUtils.clamp(Math.max(0, this.smoothScroll) / Math.max(flightEndScroll, 280), 0, 1);
 
-    const p2StartTop = this.height * 0.26;
-    const p2 = THREE.MathUtils.clamp((p2StartTop - slotRect.top) / (this.height * 0.42), 0, 1);
+    // Act 2 gently widens from slot crossing 42% viewport height all the way to -28%
+    const p2StartTop = this.height * 0.42;
+    const p2Span = this.height * 0.70;
+    const p2 = THREE.MathUtils.clamp((p2StartTop - slotRect.top) / p2Span, 0, 1);
 
+    // Act 3 begins smoothly well BEFORE footer appears (1.18*H) and gently finishes at 0.70*H
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - this.height);
-    const footerTrigger = this.height * 0.96;
-    const footerLanded = this.height * 0.68;
     let p3 = 0;
     if (footerRect) {
-      const geoP3 = THREE.MathUtils.clamp((footerTrigger - footerRect.top) / Math.max(footerTrigger - footerLanded, 120), 0, 1);
-      const bottomBoost = THREE.MathUtils.clamp((this.smoothScroll - (maxScroll - 140)) / 140, 0, 1);
+      const footerTrigger = this.height * 1.18;
+      const footerLanded = this.height * 0.70;
+      const geoP3 = THREE.MathUtils.clamp((footerTrigger - footerRect.top) / Math.max(footerTrigger - footerLanded, 300), 0, 1);
+      const bottomBoost = THREE.MathUtils.clamp((this.smoothScroll - (maxScroll - 280)) / 280, 0, 1);
       p3 = Math.max(geoP3, bottomBoost);
     }
 
-    // Always detach the old hero GLB loose bangles so the real 3D Iona logo bangles take their place cleanly!
     if (!this.detachedState) {
       this.detachedState = true;
       this.onDetachChange?.(true);
@@ -521,90 +527,108 @@ export class BangleScrollScene {
 
     this.pairGroup.visible = true;
 
-    // Cross-fade static 2D footer logo ONLY once the exact 3D logo bangles dock onto it (zero double logo!)
+    // Gentle seamless cross-fade of static 2D footer logo (zero double logo or sudden pop)
     if (footerSlotEl) {
-      const staticAlpha = 1 - THREE.MathUtils.clamp((p3 - 0.58) / 0.32, 0, 1);
-      footerSlotEl.style.opacity = p3 > 0.58 ? staticAlpha.toFixed(3) : "";
+      const staticAlpha = 1 - THREE.MathUtils.clamp((p3 - 0.50) / 0.40, 0, 1);
+      footerSlotEl.style.opacity = p3 > 0.50 ? staticAlpha.toFixed(3) : "";
     }
 
-    // Layer stacking: front (`z-30`) at Hero, Category & Footer; back (`z-0`) while Watermark!
-    const isWatermark = p2 > 0.14 && p3 < 0.18;
+    // Layer stacking: front (`z-30`) at Hero, Category & Footer; back (`z-0`) while Watermark
+    const isWatermark = p2 > 0.16 && p3 < 0.24;
     const nextLayer: "front" | "back" = isWatermark ? "back" : "front";
     if (nextLayer !== this.targetZLayer) {
       this.targetZLayer = nextLayer;
       this.container.style.zIndex = nextLayer === "back" ? "0" : "30";
     }
 
-    const e1 = easeInOutCubic(p1);
-    const e2 = easeOutCubic(p2);
-    const e3 = easeInOutCubic(p3);
+    const e1 = easeSineInOut(p1);
+    const e2 = easeSineInOut(p2);
+    const e3 = easeSineInOut(p3);
 
     const pStart = this.pxToWorld(originPxX, originPxY);
     const pSlot = this.pxToWorld(slotPxX, slotPxY);
     const pWm = this.pxToWorld(wmPxX, wmPxY);
     const pFoot = this.pxToWorld(fPxX, fPxY);
 
-    // Act 1 curved Bezier arc (Hero -> Shop by Category slot)
+    // Calm graceful arc (Hero -> Category slot)
     const midCtrl = new THREE.Vector2(
-      THREE.MathUtils.lerp(pStart.x, pSlot.x, 0.45) - (isDesktop ? 0.9 : 0.35),
-      THREE.MathUtils.lerp(pStart.y, pSlot.y, 0.45) + 0.35,
+      THREE.MathUtils.lerp(pStart.x, pSlot.x, 0.48) - (isDesktop ? 0.55 : 0.22),
+      THREE.MathUtils.lerp(pStart.y, pSlot.y, 0.48) + 0.18,
     );
     const inv = 1 - e1;
     const flightX = inv * inv * pStart.x + 2 * inv * e1 * midCtrl.x + e1 * e1 * pSlot.x;
     const flightY = inv * inv * pStart.y + 2 * inv * e1 * midCtrl.y + e1 * e1 * pSlot.y;
-    const flightZ = Math.sin(e1 * Math.PI) * 1.55;
+    const flightZ = Math.sin(e1 * Math.PI) * 0.72;
 
-    // Act 1 -> Act 2 (Category slot -> drifting watermark)
-    const wmDriftY = Math.sin(this.smoothScroll * 0.0022) * 0.32;
-    const wmDriftX = Math.cos(this.smoothScroll * 0.0018) * 0.22;
+    // Act 1 -> Act 2 (Category -> subtle drifting watermark)
+    const wmDriftY = Math.sin(this.smoothScroll * 0.0014) * 0.24;
+    const wmDriftX = Math.cos(this.smoothScroll * 0.0011) * 0.16;
     const wPosX = THREE.MathUtils.lerp(flightX, pWm.x + wmDriftX, e2);
     const wPosY = THREE.MathUtils.lerp(flightY, pWm.y + wmDriftY, e2);
-    const wPosZ = THREE.MathUtils.lerp(flightZ, -0.5, e2);
+    const wPosZ = THREE.MathUtils.lerp(flightZ, -0.35, e2);
 
-    // Act 2 -> Act 3 (Watermark -> smooth swoop onto exact Footer IONA logo!)
-    const posX = THREE.MathUtils.lerp(wPosX, pFoot.x, e3);
-    const posY = THREE.MathUtils.lerp(wPosY, pFoot.y, e3);
-    const posZ = THREE.MathUtils.lerp(wPosZ, 0.0, e3) + Math.sin(e3 * Math.PI) * 0.9;
+    // Act 2 -> Act 3 (Watermark -> calm unhurried glide into exact Footer IONA logo)
+    const tPosX = THREE.MathUtils.lerp(wPosX, pFoot.x, e3);
+    const tPosY = THREE.MathUtils.lerp(wPosY, pFoot.y, e3);
+    const tPosZ = THREE.MathUtils.lerp(wPosZ, 0.0, e3) + Math.sin(e3 * Math.PI) * 0.45;
 
     const pxDiam1 = THREE.MathUtils.lerp(originSizePx, slotSizePx, e1);
     const pxDiam2 = THREE.MathUtils.lerp(pxDiam1, wmSizePx, e2);
     const pxDiam = THREE.MathUtils.lerp(pxDiam2, fSizePx, e3);
-    const scale = pxDiam * this.worldPerPx;
+    const tScale = pxDiam * this.worldPerPx;
 
-    this.pairGroup.position.set(posX, posY, posZ);
-    this.pairGroup.scale.setScalar(scale);
-
-    // Rotation: poised Navbar logo at Hero -> dynamic 3D tumble -> watermark parallax -> exact Navbar logo at Footer!
-    const heroIdleY = Math.sin(this.elapsed * 0.8) * 0.14 * (1 - e1);
-    const heroIdleX = Math.cos(this.elapsed * 0.65) * 0.04 * (1 - e1);
-    const flightSpinY = Math.sin(e1 * Math.PI) * Math.PI * 1.45;
-    const flightSpinX = Math.sin(e1 * Math.PI) * 0.55;
-    const wmSpinY = this.smoothScroll * 0.0016 + this.elapsed * 0.12;
-    const wmSpinX = 0.22 + Math.sin(this.smoothScroll * 0.0012) * 0.16;
+    // Poised, unhurried luxury jewelry rotation (no frantic whip-spins!)
+    const heroIdleY = Math.sin(this.elapsed * 0.75) * 0.12 * (1 - e1);
+    const heroIdleX = Math.cos(this.elapsed * 0.6) * 0.03 * (1 - e1);
+    const flightSpinY = Math.sin(e1 * Math.PI) * Math.PI * 0.58;
+    const flightSpinX = Math.sin(e1 * Math.PI) * 0.24;
+    const wmSpinY = this.smoothScroll * 0.0009 + this.elapsed * 0.10;
+    const wmSpinX = 0.16 + Math.sin(this.smoothScroll * 0.0008) * 0.12;
 
     const rotX12 = THREE.MathUtils.lerp(heroIdleX + flightSpinX, wmSpinX, e2);
     const rotY12 = THREE.MathUtils.lerp(heroIdleY + flightSpinY, wmSpinY, e2);
-    const rotZ12 = THREE.MathUtils.lerp(Math.sin(e1 * Math.PI) * -0.40, -0.14 + this.smoothScroll * 0.0004, e2);
+    const rotZ12 = THREE.MathUtils.lerp(Math.sin(e1 * Math.PI) * -0.18, -0.10 + this.smoothScroll * 0.0002, e2);
 
-    const footIdleX = Math.sin(this.elapsed * 0.9) * 0.03;
-    const footIdleY = Math.cos(this.elapsed * 0.8) * 0.08;
-    this.pairGroup.rotation.set(
-      THREE.MathUtils.lerp(rotX12, footIdleX, e3),
-      THREE.MathUtils.lerp(rotY12, footIdleY, e3),
-      THREE.MathUtils.lerp(rotZ12, 0.0, e3),
-    );
+    const footIdleX = Math.sin(this.elapsed * 0.85) * 0.03;
+    const footIdleY = Math.cos(this.elapsed * 0.75) * 0.08;
+    const tRotX = THREE.MathUtils.lerp(rotX12, footIdleX, e3);
+    const tRotY = THREE.MathUtils.lerp(rotY12, footIdleY, e3);
+    const tRotZ = THREE.MathUtils.lerp(rotZ12, 0.0, e3);
 
-    // Subtle separation in mid-flight/watermark; tightly locked in exact Navbar logo pose at Hero, Category & Footer!
-    const sep = (Math.sin(e1 * Math.PI) * 0.24 + e2 * 0.16) * (1 - e3);
-    this.flatBangle.position.set(0.0 - sep * 0.35, -0.22 - sep * 0.22, 0.06 + sep * 0.18);
-    this.standingBangle.position.set(0.02 + sep * 0.35, 0.14 + sep * 0.25, -0.05 - sep * 0.15);
-
-    // Crisp gleaming opacity at Hero, Category & Footer; refined subtle 0.16 opacity during Watermark!
+    // Subtle cohesive separation so it always reads as ONE unified heirloom emblem
+    const tSep = (Math.sin(e1 * Math.PI) * 0.12 + e2 * 0.10) * (1 - e3);
     const op12 = THREE.MathUtils.lerp(1.0, 0.16, e2);
-    const targetOpacity = THREE.MathUtils.lerp(op12, 1.0, e3);
-    this.filigreeMat.opacity = THREE.MathUtils.lerp(this.filigreeMat.opacity, targetOpacity, lerp);
-    this.goldRimMat.opacity = THREE.MathUtils.lerp(this.goldRimMat.opacity, targetOpacity, lerp);
-    this.diamondMat.opacity = THREE.MathUtils.lerp(this.diamondMat.opacity, targetOpacity, lerp);
+    const tOpacity = THREE.MathUtils.lerp(op12, 1.0, e3);
+
+    if (!this.poseInitialized) {
+      this.curPos.set(tPosX, tPosY, tPosZ);
+      this.curScale = tScale;
+      this.curRot.set(tRotX, tRotY, tRotZ);
+      this.curSep = tSep;
+      this.curOpacity = tOpacity;
+      this.poseInitialized = true;
+    } else {
+      this.curPos.x = THREE.MathUtils.lerp(this.curPos.x, tPosX, poseLerp);
+      this.curPos.y = THREE.MathUtils.lerp(this.curPos.y, tPosY, poseLerp);
+      this.curPos.z = THREE.MathUtils.lerp(this.curPos.z, tPosZ, poseLerp);
+      this.curScale = THREE.MathUtils.lerp(this.curScale, tScale, poseLerp);
+      this.curRot.x = THREE.MathUtils.lerp(this.curRot.x, tRotX, poseLerp);
+      this.curRot.y = THREE.MathUtils.lerp(this.curRot.y, tRotY, poseLerp);
+      this.curRot.z = THREE.MathUtils.lerp(this.curRot.z, tRotZ, poseLerp);
+      this.curSep = THREE.MathUtils.lerp(this.curSep, tSep, poseLerp);
+      this.curOpacity = THREE.MathUtils.lerp(this.curOpacity, tOpacity, matLerp);
+    }
+
+    this.pairGroup.position.copy(this.curPos);
+    this.pairGroup.scale.setScalar(this.curScale);
+    this.pairGroup.rotation.copy(this.curRot);
+
+    this.flatBangle.position.set(0.0 - this.curSep * 0.35, -0.22 - this.curSep * 0.22, 0.06 + this.curSep * 0.18);
+    this.standingBangle.position.set(0.02 + this.curSep * 0.35, 0.14 + this.curSep * 0.25, -0.05 - this.curSep * 0.15);
+
+    this.filigreeMat.opacity = this.curOpacity;
+    this.goldRimMat.opacity = this.curOpacity;
+    this.diamondMat.opacity = this.curOpacity;
 
     this.renderer.render(this.scene, this.camera);
     this.rafId = requestAnimationFrame(this.tick);
