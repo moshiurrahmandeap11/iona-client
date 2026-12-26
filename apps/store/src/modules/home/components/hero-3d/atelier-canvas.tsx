@@ -1,36 +1,36 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { IonaHero3DScene } from "./iona-3d-scene";
-import type { HeroAtelierPreset } from "./presets";
+import type { AtelierLook } from "./atelier-looks";
+import { AtelierMorphScene } from "./atelier-morph-scene";
 
-interface Iona3DCanvasProps {
-  preset: HeroAtelierPreset;
-  exploded: boolean;
+interface AtelierCanvasProps {
+  activeLook: AtelierLook;
+  allLooks: readonly AtelierLook[];
   scrollProgress: number;
   onReady?: () => void;
   onFallback?: () => void;
 }
 
-export function Iona3DCanvas({
-  preset,
-  exploded,
+export function AtelierCanvas({
+  activeLook,
+  allLooks,
   scrollProgress,
   onReady,
   onFallback,
-}: Iona3DCanvasProps) {
+}: AtelierCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const sceneRef = useRef<IonaHero3DScene | null>(null);
-  const initialPresetRef = useRef<HeroAtelierPreset>(preset);
+  const sceneRef = useRef<AtelierMorphScene | null>(null);
+  const initialLookRef = useRef<AtelierLook>(activeLook);
+  const allLooksRef = useRef<readonly AtelierLook[]>(allLooks);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-
     try {
-      const instance = new IonaHero3DScene(el, initialPresetRef.current, {
+      const instance = new AtelierMorphScene(el, initialLookRef.current, allLooksRef.current, {
         onFirstFrame: () => onReady?.(),
-        onContextLost: () => onFallback?.(),
+        onFallback: () => onFallback?.(),
       });
       sceneRef.current = instance;
       return () => {
@@ -45,12 +45,8 @@ export function Iona3DCanvas({
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.setPreset(preset);
-  }, [preset]);
-
-  useEffect(() => {
-    sceneRef.current?.setExploded(exploded);
-  }, [exploded]);
+    sceneRef.current?.setLook(activeLook);
+  }, [activeLook]);
 
   useEffect(() => {
     sceneRef.current?.setScrollProgress(scrollProgress);
@@ -60,7 +56,7 @@ export function Iona3DCanvas({
     <div
       ref={containerRef}
       className="h-full w-full select-none"
-      aria-label="Interactive 3D Sharee silk drape and glass bangles showcase"
+      aria-label="Interactive 3D try-on lookbook for Sharee, Bangles and Borka"
     />
   );
 }
