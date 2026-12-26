@@ -4,7 +4,7 @@ import type { BanglePreset, FinishMode } from "./atelier-looks";
 function createBangleEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color("#F5EFE6");
+  envScene.background = new THREE.Color("#F7EFE2");
 
   const addPanel = (
     color: string,
@@ -22,11 +22,11 @@ function createBangleEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
     envScene.add(m);
   };
 
-  addPanel("#FFF9F0", 1.6, [12, 8], [0, 7, 2]);
-  addPanel("#FFFFFF", 4.2, [1.2, 9], [6, 4, 6]);
-  addPanel("#FFF0D2", 2.8, [1.3, 8], [-6, 2, 6]);
-  addPanel("#FFFFFF", 3.6, [1.0, 7], [2, 2.5, -6]);
-  addPanel("#DFD2BE", 0.7, [16, 16], [0, -5, 0]);
+  addPanel("#FFF9EE", 2.0, [12, 8], [0, 7, 2]);
+  addPanel("#FFFFFF", 4.6, [1.5, 9], [6, 4, 6]);
+  addPanel("#FFEFC9", 3.4, [1.6, 8], [-6, 2, 6]);
+  addPanel("#FFFFFF", 4.0, [1.2, 7], [2, 2.5, -6]);
+  addPanel("#DCC396", 1.1, [16, 16], [0, -5, 0]);
 
   const rt = pmrem.fromScene(envScene, 0.03);
   envScene.traverse((o) => {
@@ -40,34 +40,228 @@ function createBangleEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
 }
 
 /**
- * High-resolution chamfered Bangladeshi kancher churi LatheGeometry (unit outer radius ~ 0.5).
+ * Generates an ornate antique gold + white-diamond filigree band texture matching
+ * Iona's real Navbar emblem (`bangle-flat.png` & `bangle-standing.png`).
  */
-function createChamferedBangleGeometry(
-  innerR = 0.415,
-  thick = 0.078,
-  height = 0.068,
-  segments = 96,
-): THREE.LatheGeometry {
-  const hh = height * 0.5;
-  const ro = innerR + thick;
+function createFiligreeMaps(): {
+  colorMap: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const w = 1024;
+  const h = 256;
+
+  const cCanvas = document.createElement("canvas");
+  cCanvas.width = w;
+  cCanvas.height = h;
+  const c = cCanvas.getContext("2d")!;
+
+  const bCanvas = document.createElement("canvas");
+  bCanvas.width = w;
+  bCanvas.height = h;
+  const b = bCanvas.getContext("2d")!;
+
+  const rCanvas = document.createElement("canvas");
+  rCanvas.width = w;
+  rCanvas.height = h;
+  const r = rCanvas.getContext("2d")!;
+
+  // Base dark warm recessed cavity so raised gold filigree pops with real jewelry depth!
+  c.fillStyle = "#8C6320";
+  c.fillRect(0, 0, w, h);
+  b.fillStyle = "#181818";
+  b.fillRect(0, 0, w, h);
+  r.fillStyle = "#A0A0A0";
+  r.fillRect(0, 0, w, h);
+
+  // Top & bottom solid antique gold beaded border rails
+  const railGrad = c.createLinearGradient(0, 0, 0, h);
+  railGrad.addColorStop(0, "#E7C269");
+  railGrad.addColorStop(0.5, "#CFA042");
+  railGrad.addColorStop(1, "#E7C269");
+
+  c.fillStyle = railGrad;
+  c.fillRect(0, 0, w, 34);
+  c.fillRect(0, h - 34, w, 34);
+  b.fillStyle = "#DCDCDC";
+  b.fillRect(0, 0, w, 34);
+  b.fillRect(0, h - 34, w, 34);
+  r.fillStyle = "#3A3A3A";
+  r.fillRect(0, 0, w, 34);
+  r.fillRect(0, h - 34, w, 34);
+
+  // Delicate rava micro-beads along both rims
+  for (let x = 8; x < w; x += 16) {
+    for (const ry of [28, h - 28]) {
+      c.fillStyle = "#F3D68A";
+      c.beginPath();
+      c.arc(x, ry, 5, 0, Math.PI * 2);
+      c.fill();
+      b.fillStyle = "#FFFFFF";
+      b.beginPath();
+      b.arc(x, ry, 5, 0, Math.PI * 2);
+      b.fill();
+    }
+  }
+
+  // Ornate pierced scrollwork & white pavé diamond leaf motifs (matching real logo!)
+  const motifs = 8;
+  const step = w / motifs;
+  for (let i = 0; i < motifs; i++) {
+    const cx = i * step + step * 0.5;
+    const cy = h * 0.5;
+
+    // Gold scrollwork curves
+    c.strokeStyle = "#E0B454";
+    c.lineWidth = 10;
+    b.strokeStyle = "#CCCCCC";
+    b.lineWidth = 10;
+    r.strokeStyle = "#383838";
+    r.lineWidth = 10;
+
+    for (const target of [c, b, r]) {
+      target.beginPath();
+      target.moveTo(cx - step * 0.48, cy - 60);
+      target.bezierCurveTo(cx - step * 0.2, cy - 10, cx - step * 0.2, cy + 50, cx, cy + 72);
+      target.bezierCurveTo(cx + step * 0.2, cy + 50, cx + step * 0.2, cy - 10, cx + step * 0.48, cy - 60);
+      target.stroke();
+
+      target.beginPath();
+      target.moveTo(cx - step * 0.48, cy + 60);
+      target.bezierCurveTo(cx - step * 0.2, cy + 10, cx - step * 0.2, cy - 50, cx, cy - 72);
+      target.bezierCurveTo(cx + step * 0.2, cy - 50, cx + step * 0.2, cy + 10, cx + step * 0.48, cy + 60);
+      target.stroke();
+    }
+
+    // Gold floral medallion frame
+    c.fillStyle = "#E5BC5E";
+    c.beginPath();
+    c.arc(cx, cy, 46, 0, Math.PI * 2);
+    c.fill();
+    b.fillStyle = "#E2E2E2";
+    b.beginPath();
+    b.arc(cx, cy, 46, 0, Math.PI * 2);
+    b.fill();
+
+    // Inner dark recessed ring behind white pavé diamonds
+    c.fillStyle = "#9C7328";
+    c.beginPath();
+    c.arc(cx, cy, 35, 0, Math.PI * 2);
+    c.fill();
+
+    // White diamond leaf cluster (signature silver-white shimmer on Iona logo!)
+    for (let p = 0; p < 4; p++) {
+      const ang = (p * Math.PI) / 2;
+      const px = cx + Math.cos(ang) * 20;
+      const py = cy + Math.sin(ang) * 20;
+      c.save();
+      c.translate(px, py);
+      c.rotate(ang);
+      c.fillStyle = "#F5F7FA";
+      c.beginPath();
+      c.ellipse(0, 0, 18, 9, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      b.save();
+      b.translate(px, py);
+      b.rotate(ang);
+      b.fillStyle = "#FFFFFF";
+      b.beginPath();
+      b.ellipse(0, 0, 18, 9, 0, 0, Math.PI * 2);
+      b.fill();
+      b.restore();
+
+      r.save();
+      r.translate(px, py);
+      r.rotate(ang);
+      r.fillStyle = "#0F0F0F"; // Mirror-glossy diamond!
+      r.beginPath();
+      r.ellipse(0, 0, 18, 9, 0, 0, Math.PI * 2);
+      r.fill();
+      r.restore();
+    }
+
+    // Center brilliant diamond dot
+    c.fillStyle = "#FFFFFF";
+    c.beginPath();
+    c.arc(cx, cy, 10, 0, Math.PI * 2);
+    c.fill();
+    r.fillStyle = "#080808";
+    r.beginPath();
+    r.arc(cx, cy, 10, 0, Math.PI * 2);
+    r.fill();
+  }
+
+  const colorMap = new THREE.CanvasTexture(cCanvas);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.wrapS = THREE.RepeatWrapping;
+  colorMap.wrapT = THREE.ClampToEdgeWrapping;
+  colorMap.anisotropy = 4;
+
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.ClampToEdgeWrapping;
+
+  const roughnessMap = new THREE.CanvasTexture(rCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.ClampToEdgeWrapping;
+
+  return { colorMap, bumpMap, roughnessMap };
+}
+
+/**
+ * Builds one ornate 3D filigree gold & diamond logo bangle matching Iona's real Navbar logo:
+ * - Chamfered solid inner gold band
+ * - Wide sculpted outer filigree band with raised gold scrolls & white pavé diamond clusters
+ * - Twin raised gold rim rails + delicate physical white diamond leaf studs around the circumference
+ */
+function createOrnateLogoBangle(
+  filigreeMat: THREE.MeshPhysicalMaterial,
+  goldRimMat: THREE.MeshPhysicalMaterial,
+  diamondMat: THREE.MeshPhysicalMaterial,
+): THREE.Group {
+  const group = new THREE.Group();
+  const innerR = 0.405;
+  const outerR = 0.478;
+  const bandH = 0.145;
+  const hh = bandH * 0.5;
+
+  // 1. Main sculpted filigree bangle body (wide ornate cuff matching bangle-flat.png!)
   const profile: THREE.Vector2[] = [
-    new THREE.Vector2(innerR, -hh * 0.68),
-    new THREE.Vector2(innerR + thick * 0.08, -hh * 0.88),
-    new THREE.Vector2(innerR + thick * 0.24, -hh),
-    new THREE.Vector2(innerR + thick * 0.58, -hh * 0.96),
-    new THREE.Vector2(ro - thick * 0.14, -hh * 0.64),
-    new THREE.Vector2(ro, -hh * 0.22),
-    new THREE.Vector2(ro, hh * 0.22),
-    new THREE.Vector2(ro - thick * 0.14, hh * 0.64),
-    new THREE.Vector2(innerR + thick * 0.58, hh * 0.96),
-    new THREE.Vector2(innerR + thick * 0.24, hh),
-    new THREE.Vector2(innerR + thick * 0.08, hh * 0.88),
-    new THREE.Vector2(innerR, hh * 0.68),
-    new THREE.Vector2(innerR, -hh * 0.68),
+    new THREE.Vector2(innerR, -hh),
+    new THREE.Vector2(outerR - 0.012, -hh),
+    new THREE.Vector2(outerR, -hh * 0.65),
+    new THREE.Vector2(outerR, hh * 0.65),
+    new THREE.Vector2(outerR - 0.012, hh),
+    new THREE.Vector2(innerR, hh),
+    new THREE.Vector2(innerR, -hh),
   ];
-  const geo = new THREE.LatheGeometry(profile, segments);
-  geo.computeVertexNormals();
-  return geo;
+  const bodyGeo = new THREE.LatheGeometry(profile, 96);
+  bodyGeo.computeVertexNormals();
+  group.add(new THREE.Mesh(bodyGeo, filigreeMat));
+
+  // 2. Twin gleaming solid antique gold outer border rim rings
+  for (const sy of [-hh * 0.90, hh * 0.90]) {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(outerR - 0.004, 0.012, 16, 96), goldRimMat);
+    rim.rotation.x = Math.PI * 0.5;
+    rim.position.y = sy;
+    group.add(rim);
+  }
+
+  // 3. Real 3D white pavé diamond cluster studs catching live specular sparkle
+  const studGeo = new THREE.OctahedronGeometry(0.019, 0);
+  const studCount = 16;
+  for (let i = 0; i < studCount; i++) {
+    const a = (i / studCount) * Math.PI * 2;
+    const s = new THREE.Mesh(studGeo, diamondMat);
+    s.position.set(Math.cos(a) * (outerR + 0.006), i % 2 === 0 ? 0.0 : hh * 0.16 * (i % 4 === 1 ? 1 : -1), Math.sin(a) * (outerR + 0.006));
+    s.rotation.set(0, -a, Math.PI * 0.25);
+    s.scale.set(0.75, 1.15, 0.65);
+    group.add(s);
+  }
+
+  return group;
 }
 
 function easeOutCubic(t: number): number {
@@ -78,21 +272,29 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+/**
+ * Exact 3-Act Real 3D Scroll Flight Engine using IONA's ACTUAL Navbar Logo bangles in 3D:
+ *   Act 0 (Hero top): Resting right beside the hero glass bangle stack as real 3D gold filigree pair!
+ *   Act 1 (Hero -> "Shop by Category"): Lifts off, tumbles in 3D, lands cleanly left of "Shop by Category".
+ *   Act 2 (Mid-page): Expands into a soft, rotating 3D gold watermark behind cards & text.
+ *   Act 3 (Footer): Swoops forward, shrinks to exact size-11, settles in exact flat+standing Navbar logo pose
+ *                   right over `#iona-footer-logo-slot` (zero double logo, 100% matching Navbar logo!).
+ */
 export class BangleScrollScene {
   private readonly container: HTMLElement;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly envTexture: THREE.Texture;
+  private readonly maps: ReturnType<typeof createFiligreeMaps>;
 
   private readonly pairGroup = new THREE.Group();
-  private readonly primaryBangle: THREE.Mesh;
-  private readonly goldBangle: THREE.Mesh;
-  private readonly primaryMat: THREE.MeshPhysicalMaterial;
-  private readonly goldMat: THREE.MeshPhysicalMaterial;
+  private readonly flatBangle: THREE.Group;
+  private readonly standingBangle: THREE.Group;
+  private readonly filigreeMat: THREE.MeshPhysicalMaterial;
+  private readonly goldRimMat: THREE.MeshPhysicalMaterial;
+  private readonly diamondMat: THREE.MeshPhysicalMaterial;
 
-  private preset: BanglePreset;
-  private finish: FinishMode;
   private onDetachChange?: (detached: boolean) => void;
 
   private width = 1280;
@@ -109,19 +311,13 @@ export class BangleScrollScene {
   private smoothScroll = 0;
   private targetZLayer: "front" | "back" = "front";
 
-  private readonly tmpPrimary = new THREE.Color();
-  private readonly tmpAccent = new THREE.Color();
-  private readonly tmpSheen = new THREE.Color();
-
   constructor(
     container: HTMLElement,
-    initialPreset: BanglePreset,
-    initialFinish: FinishMode,
+    _initialPreset: BanglePreset,
+    _initialFinish: FinishMode,
     onDetachChange?: (detached: boolean) => void,
   ) {
     this.container = container;
-    this.preset = initialPreset;
-    this.finish = initialFinish;
     this.onDetachChange = onDetachChange;
 
     this.width = Math.max(window.innerWidth, 320);
@@ -136,7 +332,7 @@ export class BangleScrollScene {
     this.renderer.setSize(this.width, this.height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.98;
+    this.renderer.toneMappingExposure = 1.04;
     this.renderer.domElement.style.display = "block";
     this.renderer.domElement.style.width = "100%";
     this.renderer.domElement.style.height = "100%";
@@ -149,56 +345,65 @@ export class BangleScrollScene {
     this.camera = new THREE.PerspectiveCamera(30, this.width / this.height, 0.1, 100);
     this.updateCameraMetrics();
 
-    this.scene.add(new THREE.HemisphereLight("#FFFBF2", "#D6C2A5", 1.1));
-    const key = new THREE.DirectionalLight("#FFF5E4", 2.2);
+    this.scene.add(new THREE.HemisphereLight("#FFFBF0", "#D6B987", 1.25));
+    const key = new THREE.DirectionalLight("#FFF6E5", 2.4);
     key.position.set(5, 7, 8);
     this.scene.add(key);
-    const rim = new THREE.DirectionalLight("#E6C474", 1.6);
+    const rim = new THREE.DirectionalLight("#F0CA72", 1.8);
     rim.position.set(-4, 3, -6);
     this.scene.add(rim);
 
-    // Two real interlocked chamfered 3D bangles!
-    const primaryGeo = createChamferedBangleGeometry(0.41, 0.082, 0.072, 96);
-    const goldGeo = createChamferedBangleGeometry(0.405, 0.056, 0.050, 96);
-
-    this.primaryMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(initialPreset.primaryColor),
-      roughness: 0.08,
-      metalness: 0.12,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      ior: 1.52,
-      transparent: true,
-      opacity: 0.0,
-      envMapIntensity: 0.95,
-      sheen: 0.0,
-      sheenRoughness: 0.72,
-      sheenColor: new THREE.Color("#FFFFFF"),
-    });
-
-    this.goldMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(initialPreset.accentColor),
-      roughness: 0.22,
-      metalness: 0.94,
+    // Ornate gold & white-diamond filigree materials matching the real Navbar logo!
+    this.maps = createFiligreeMaps();
+    this.filigreeMat = new THREE.MeshPhysicalMaterial({
+      map: this.maps.colorMap,
+      bumpMap: this.maps.bumpMap,
+      bumpScale: 0.018,
+      roughnessMap: this.maps.roughnessMap,
+      roughness: 0.34,
+      metalness: 0.88,
       clearcoat: 0.55,
+      clearcoatRoughness: 0.12,
+      transparent: true,
+      opacity: 1.0,
+      envMapIntensity: 1.35,
+    });
+    this.goldRimMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#DFB252"),
+      roughness: 0.18,
+      metalness: 0.96,
+      clearcoat: 0.65,
       clearcoatRoughness: 0.08,
       transparent: true,
-      opacity: 0.0,
-      envMapIntensity: 1.25,
+      opacity: 1.0,
+      envMapIntensity: 1.4,
+    });
+    this.diamondMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#F8FAFC"),
+      roughness: 0.04,
+      metalness: 0.25,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      ior: 2.1,
+      transparent: true,
+      opacity: 1.0,
+      envMapIntensity: 1.8,
     });
 
-    this.primaryBangle = new THREE.Mesh(primaryGeo, this.primaryMat);
-    this.goldBangle = new THREE.Mesh(goldGeo, this.goldMat);
+    this.flatBangle = createOrnateLogoBangle(this.filigreeMat, this.goldRimMat, this.diamondMat);
+    this.standingBangle = createOrnateLogoBangle(this.filigreeMat, this.goldRimMat, this.diamondMat);
 
-    // Interlock the two bangles gracefully like the Iona logo emblem
-    this.primaryBangle.position.set(-0.14, 0.02, 0.05);
-    this.primaryBangle.rotation.set(Math.PI * 0.44, 0.18, -0.32);
+    // Exact iconic Iona Navbar Logo silhouette:
+    // Flat horizontal gold filigree bangle cradling the upright standing filigree bangle!
+    this.flatBangle.position.set(0.0, -0.22, 0.06);
+    this.flatBangle.rotation.set(0.36, 0.0, 0.0);
+    this.flatBangle.scale.setScalar(0.96);
 
-    this.goldBangle.position.set(0.16, -0.05, -0.06);
-    this.goldBangle.rotation.set(Math.PI * 0.56, -0.26, 0.42);
+    this.standingBangle.position.set(0.02, 0.14, -0.05);
+    this.standingBangle.rotation.set(0.10, 1.04, Math.PI * 0.5 - 0.12);
+    this.standingBangle.scale.setScalar(0.84);
 
-    this.pairGroup.add(this.primaryBangle, this.goldBangle);
-    this.pairGroup.visible = false;
+    this.pairGroup.add(this.flatBangle, this.standingBangle);
     this.scene.add(this.pairGroup);
 
     this.targetScroll = window.scrollY;
@@ -239,9 +444,8 @@ export class BangleScrollScene {
     this.updateCameraMetrics();
   };
 
-  public updateAppearance(preset: BanglePreset, finish: FinishMode): void {
-    this.preset = preset;
-    this.finish = finish;
+  public updateAppearance(_preset: BanglePreset, _finish: FinishMode): void {
+    // Keep the flying emblem strictly true to Iona's iconic antique gold & white-diamond Navbar logo!
   }
 
   private tick = (now: number): void => {
@@ -251,7 +455,6 @@ export class BangleScrollScene {
     this.elapsed += dt;
     const lerp = 1 - Math.exp(-8.5 * dt);
 
-    // Smooth scroll tracking with zero jitter
     this.smoothScroll = THREE.MathUtils.lerp(this.smoothScroll, this.targetScroll, 1 - Math.exp(-10 * dt));
 
     const heroEl = document.getElementById("iona-hero-stage");
@@ -270,27 +473,26 @@ export class BangleScrollScene {
     const footerRect = footerSlotEl ? footerSlotEl.getBoundingClientRect() : null;
     const isDesktop = this.width >= 768;
 
-    // Origin on the hero bangle stack's lower-right loose pair in live viewport coordinates
-    const originPxX = isDesktop ? heroRect.left + heroRect.width * 0.69 : heroRect.left + heroRect.width * 0.62;
-    const originPxY = isDesktop ? heroRect.top + heroRect.height * 0.72 : heroRect.top + heroRect.height * 0.28;
-    const originSizePx = isDesktop ? 150 : 96;
+    // Act 0 origin: visible RIGHT beside the hero bangle stack on the pedestal from scrollY = 0!
+    const originPxX = isDesktop ? heroRect.left + heroRect.width * 0.725 : heroRect.left + heroRect.width * 0.76;
+    const originPxY = isDesktop ? heroRect.top + heroRect.height * 0.675 : heroRect.top + heroRect.height * 0.28;
+    const originSizePx = isDesktop ? 132 : 76;
 
-    // Act 1 target: exact center inside the slot left of "Shop by Category"
+    // Act 1 target: left of "Shop by Category"
     const slotPxX = slotRect.left + slotRect.width * 0.5;
     const slotPxY = slotRect.top + slotRect.height * 0.5;
-    const slotSizePx = Math.max(slotRect.width * 1.18, isDesktop ? 50 : 40);
+    const slotSizePx = Math.max(slotRect.width * 1.15, isDesktop ? 48 : 38);
 
-    // Act 2: background watermark center drifting gently behind mid-page sections
+    // Act 2: background watermark center drifting behind mid-page sections
     const wmPxX = isDesktop ? this.width * 0.56 : this.width * 0.52;
     const wmPxY = this.height * 0.52;
     const wmSizePx = Math.min(this.width, this.height) * (isDesktop ? 0.78 : 0.88);
 
-    // Act 3 target: exact center of the Footer IONA logo emblem!
+    // Act 3 target: exact center of Footer IONA logo emblem!
     const fPxX = footerRect ? footerRect.left + footerRect.width * 0.5 : slotPxX;
     const fPxY = footerRect ? footerRect.top + footerRect.height * 0.5 : this.height * 0.8;
-    const fSizePx = footerRect ? Math.max(footerRect.width * 1.08, 44) : 44;
+    const fSizePx = footerRect ? Math.max(footerRect.width * 1.05, 44) : 44;
 
-    // Scroll timeline driven by live DOM geometry:
     const heroScroll = Math.max(0, this.smoothScroll);
     const flightEndScroll = Math.max(
       260,
@@ -298,46 +500,34 @@ export class BangleScrollScene {
     );
     const p1 = THREE.MathUtils.clamp((heroScroll - 24) / Math.max(flightEndScroll - 24, 180), 0, 1);
 
-    // Act 2 (Category slot → 3D background watermark)
     const p2StartTop = this.height * 0.26;
     const p2 = THREE.MathUtils.clamp((p2StartTop - slotRect.top) / (this.height * 0.42), 0, 1);
 
-    // Act 3 (3D background watermark → Footer IONA logo!)
-    // Begins right as footer logo enters bottom of viewport, finishes cleanly before page end
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - this.height);
     const footerTrigger = this.height * 0.96;
     const footerLanded = this.height * 0.68;
     let p3 = 0;
     if (footerRect) {
       const geoP3 = THREE.MathUtils.clamp((footerTrigger - footerRect.top) / Math.max(footerTrigger - footerLanded, 120), 0, 1);
-      // Guarantee 100% locked docking when scrolled to the bottom even on very tall screens
       const bottomBoost = THREE.MathUtils.clamp((this.smoothScroll - (maxScroll - 140)) / 140, 0, 1);
       p3 = Math.max(geoP3, bottomBoost);
     }
 
-    // Notify hero engine to hide its matching loose resting bangles once p1 launches!
-    const shouldDetach = p1 > 0.03;
-    if (shouldDetach !== this.detachedState) {
-      this.detachedState = shouldDetach;
-      this.onDetachChange?.(shouldDetach);
-    }
-
-    if (p1 <= 0.005) {
-      this.pairGroup.visible = false;
-      if (footerSlotEl) footerSlotEl.style.opacity = "";
-      this.rafId = requestAnimationFrame(this.tick);
-      return;
+    // Always detach the old hero GLB loose bangles so the real 3D Iona logo bangles take their place cleanly!
+    if (!this.detachedState) {
+      this.detachedState = true;
+      this.onDetachChange?.(true);
     }
 
     this.pairGroup.visible = true;
 
-    // Cross-fade static 2D footer logo ONLY when the real 3D bangles arrive on top of it (zero double logo!)
+    // Cross-fade static 2D footer logo ONLY once the exact 3D logo bangles dock onto it (zero double logo!)
     if (footerSlotEl) {
       const staticAlpha = 1 - THREE.MathUtils.clamp((p3 - 0.58) / 0.32, 0, 1);
       footerSlotEl.style.opacity = p3 > 0.58 ? staticAlpha.toFixed(3) : "";
     }
 
-    // Layer switching: front (`z-30`) during Act 1 flight/dock & Act 3 footer landing; back (`z-0`) during Act 2 watermark!
+    // Layer stacking: front (`z-30`) at Hero, Category & Footer; back (`z-0`) while Watermark!
     const isWatermark = p2 > 0.14 && p3 < 0.18;
     const nextLayer: "front" | "back" = isWatermark ? "back" : "front";
     if (nextLayer !== this.targetZLayer) {
@@ -362,19 +552,19 @@ export class BangleScrollScene {
     const inv = 1 - e1;
     const flightX = inv * inv * pStart.x + 2 * inv * e1 * midCtrl.x + e1 * e1 * pSlot.x;
     const flightY = inv * inv * pStart.y + 2 * inv * e1 * midCtrl.y + e1 * e1 * pSlot.y;
-    const flightZ = Math.sin(e1 * Math.PI) * 1.65;
+    const flightZ = Math.sin(e1 * Math.PI) * 1.55;
 
-    // Act 1 -> Act 2 (Category slot -> drifting background watermark)
-    const wmDriftY = Math.sin(this.smoothScroll * 0.0022) * 0.35;
-    const wmDriftX = Math.cos(this.smoothScroll * 0.0018) * 0.25;
+    // Act 1 -> Act 2 (Category slot -> drifting watermark)
+    const wmDriftY = Math.sin(this.smoothScroll * 0.0022) * 0.32;
+    const wmDriftX = Math.cos(this.smoothScroll * 0.0018) * 0.22;
     const wPosX = THREE.MathUtils.lerp(flightX, pWm.x + wmDriftX, e2);
     const wPosY = THREE.MathUtils.lerp(flightY, pWm.y + wmDriftY, e2);
-    const wPosZ = THREE.MathUtils.lerp(flightZ, -0.6, e2);
+    const wPosZ = THREE.MathUtils.lerp(flightZ, -0.5, e2);
 
-    // Act 2 -> Act 3 (Watermark -> smooth sweeping swoop into exact Footer IONA logo!)
+    // Act 2 -> Act 3 (Watermark -> smooth swoop onto exact Footer IONA logo!)
     const posX = THREE.MathUtils.lerp(wPosX, pFoot.x, e3);
     const posY = THREE.MathUtils.lerp(wPosY, pFoot.y, e3);
-    const posZ = THREE.MathUtils.lerp(wPosZ, 0.0, e3) + Math.sin(e3 * Math.PI) * 0.95;
+    const posZ = THREE.MathUtils.lerp(wPosZ, 0.0, e3) + Math.sin(e3 * Math.PI) * 0.9;
 
     const pxDiam1 = THREE.MathUtils.lerp(originSizePx, slotSizePx, e1);
     const pxDiam2 = THREE.MathUtils.lerp(pxDiam1, wmSizePx, e2);
@@ -384,66 +574,37 @@ export class BangleScrollScene {
     this.pairGroup.position.set(posX, posY, posZ);
     this.pairGroup.scale.setScalar(scale);
 
-    // Dynamic 3D rotation: tumbling flight -> calm badge -> slow watermark spin -> poised upright footer logo!
+    // Rotation: poised Navbar logo at Hero -> dynamic 3D tumble -> watermark parallax -> exact Navbar logo at Footer!
+    const heroIdleY = Math.sin(this.elapsed * 0.8) * 0.14 * (1 - e1);
+    const heroIdleX = Math.cos(this.elapsed * 0.65) * 0.04 * (1 - e1);
     const flightSpinY = Math.sin(e1 * Math.PI) * Math.PI * 1.45;
-    const flightSpinX = Math.sin(e1 * Math.PI) * 0.65;
-    const dockBreathing = Math.sin(this.elapsed * 1.35) * 0.08 * (1 - e2);
+    const flightSpinX = Math.sin(e1 * Math.PI) * 0.55;
     const wmSpinY = this.smoothScroll * 0.0016 + this.elapsed * 0.12;
-    const wmSpinX = 0.22 + Math.sin(this.smoothScroll * 0.0012) * 0.18;
+    const wmSpinX = 0.22 + Math.sin(this.smoothScroll * 0.0012) * 0.16;
 
-    const rotX12 = THREE.MathUtils.lerp(flightSpinX + dockBreathing * 0.5, wmSpinX, e2);
-    const rotY12 = THREE.MathUtils.lerp(flightSpinY + Math.sin(this.elapsed * 0.9) * 0.12, wmSpinY, e2);
-    const rotZ12 = THREE.MathUtils.lerp(Math.sin(e1 * Math.PI) * -0.45, -0.18 + this.smoothScroll * 0.0004, e2);
+    const rotX12 = THREE.MathUtils.lerp(heroIdleX + flightSpinX, wmSpinX, e2);
+    const rotY12 = THREE.MathUtils.lerp(heroIdleY + flightSpinY, wmSpinY, e2);
+    const rotZ12 = THREE.MathUtils.lerp(Math.sin(e1 * Math.PI) * -0.40, -0.14 + this.smoothScroll * 0.0004, e2);
 
-    // Footer emblem pose: serene interlocked subtle shimmer!
-    const footBreathingX = Math.sin(this.elapsed * 1.0) * 0.06;
-    const footBreathingY = Math.cos(this.elapsed * 0.85) * 0.12;
+    const footIdleX = Math.sin(this.elapsed * 0.9) * 0.03;
+    const footIdleY = Math.cos(this.elapsed * 0.8) * 0.08;
     this.pairGroup.rotation.set(
-      THREE.MathUtils.lerp(rotX12, footBreathingX, e3),
-      THREE.MathUtils.lerp(rotY12, footBreathingY, e3),
+      THREE.MathUtils.lerp(rotX12, footIdleX, e3),
+      THREE.MathUtils.lerp(rotY12, footIdleY, e3),
       THREE.MathUtils.lerp(rotZ12, 0.0, e3),
     );
 
-    // Subtle relative counter-drift during flight/watermark; interlock tightly in Footer logo!
-    const sep = (Math.sin(e1 * Math.PI) * 0.22 + e2 * 0.18) * (1 - e3);
-    this.primaryBangle.position.set(-0.14 - sep * 0.5, 0.02 + sep * 0.28, 0.05 + sep * 0.22);
-    this.goldBangle.position.set(0.16 + sep * 0.5, -0.05 - sep * 0.22, -0.06 - sep * 0.18);
+    // Subtle separation in mid-flight/watermark; tightly locked in exact Navbar logo pose at Hero, Category & Footer!
+    const sep = (Math.sin(e1 * Math.PI) * 0.24 + e2 * 0.16) * (1 - e3);
+    this.flatBangle.position.set(0.0 - sep * 0.35, -0.22 - sep * 0.22, 0.06 + sep * 0.18);
+    this.standingBangle.position.set(0.02 + sep * 0.35, 0.14 + sep * 0.25, -0.05 - sep * 0.15);
 
-    // Sync live hero colors & finish (Glass / Velvet / Gold)
-    this.tmpPrimary.set(this.preset.primaryColor);
-    this.tmpAccent.set(this.preset.accentColor);
-    this.tmpSheen.copy(this.tmpPrimary).lerp(new THREE.Color("#FFFFFF"), 0.22);
-
-    const fadeIn = THREE.MathUtils.clamp(p1 * 6.5, 0, 1);
-    const baseOpacity = this.finish === "glass" ? 0.92 : 1.0;
-    const wmOpacity = 0.14;
-    const op12 = THREE.MathUtils.lerp(baseOpacity, wmOpacity, e2);
-    const gOp12 = THREE.MathUtils.lerp(1.0, 0.17, e2);
-    const targetPrimaryOpacity = fadeIn * THREE.MathUtils.lerp(op12, baseOpacity, e3);
-    const targetGoldOpacity = fadeIn * THREE.MathUtils.lerp(gOp12, 1.0, e3);
-
-    this.primaryMat.color.lerp(this.tmpPrimary, lerp);
-    this.primaryMat.opacity = THREE.MathUtils.lerp(this.primaryMat.opacity, targetPrimaryOpacity, lerp);
-    this.primaryMat.roughness = THREE.MathUtils.lerp(
-      this.primaryMat.roughness,
-      this.finish === "velvet" ? 0.90 : this.finish === "metallic" ? 0.22 : 0.07,
-      lerp,
-    );
-    this.primaryMat.metalness = THREE.MathUtils.lerp(
-      this.primaryMat.metalness,
-      this.finish === "velvet" ? 0.02 : this.finish === "metallic" ? 0.92 : 0.12,
-      lerp,
-    );
-    this.primaryMat.clearcoat = THREE.MathUtils.lerp(
-      this.primaryMat.clearcoat,
-      this.finish === "velvet" ? 0.0 : this.finish === "metallic" ? 0.55 : 1.0,
-      lerp,
-    );
-    this.primaryMat.sheen = THREE.MathUtils.lerp(this.primaryMat.sheen, this.finish === "velvet" ? 0.52 : 0.0, lerp);
-    this.primaryMat.sheenColor.lerp(this.tmpSheen, lerp);
-
-    this.goldMat.color.lerp(this.tmpAccent, lerp);
-    this.goldMat.opacity = THREE.MathUtils.lerp(this.goldMat.opacity, targetGoldOpacity, lerp);
+    // Crisp gleaming opacity at Hero, Category & Footer; refined subtle 0.16 opacity during Watermark!
+    const op12 = THREE.MathUtils.lerp(1.0, 0.16, e2);
+    const targetOpacity = THREE.MathUtils.lerp(op12, 1.0, e3);
+    this.filigreeMat.opacity = THREE.MathUtils.lerp(this.filigreeMat.opacity, targetOpacity, lerp);
+    this.goldRimMat.opacity = THREE.MathUtils.lerp(this.goldRimMat.opacity, targetOpacity, lerp);
+    this.diamondMat.opacity = THREE.MathUtils.lerp(this.diamondMat.opacity, targetOpacity, lerp);
 
     this.renderer.render(this.scene, this.camera);
     this.rafId = requestAnimationFrame(this.tick);
@@ -456,10 +617,15 @@ export class BangleScrollScene {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener("scroll", this.handleScroll);
     window.removeEventListener("resize", this.handleResize);
-    this.primaryBangle.geometry.dispose();
-    this.goldBangle.geometry.dispose();
-    this.primaryMat.dispose();
-    this.goldMat.dispose();
+    this.pairGroup.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
+    this.maps.colorMap.dispose();
+    this.maps.bumpMap.dispose();
+    this.maps.roughnessMap.dispose();
+    this.filigreeMat.dispose();
+    this.goldRimMat.dispose();
+    this.diamondMat.dispose();
     this.envTexture.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

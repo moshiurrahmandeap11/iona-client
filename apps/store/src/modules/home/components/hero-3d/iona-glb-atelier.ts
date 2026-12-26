@@ -519,9 +519,8 @@ export class IonaBanglesAtelier {
         continue;
       }
       if (node.tier === "loose") {
-        // Hide the 2 flying bangles on the hero plinth once they launch on scroll!
-        const n = node.obj.name.toLowerCase();
-        node.obj.visible = hideLoosePair ? n.includes("loose_bangle_2") : true;
+        // Hide the placeholder loose bangles on the hero plinth so the real 3D Iona logo bangles sit cleanly there!
+        node.obj.visible = !hideLoosePair;
         continue;
       }
       if (node.tier === "classic") node.obj.visible = showClassic;
