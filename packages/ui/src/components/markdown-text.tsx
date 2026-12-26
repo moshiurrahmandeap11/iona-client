@@ -5,12 +5,23 @@ import type { ReactNode } from "react";
 
 /**
  * Lightweight, XSS-safe Markdown renderer for AI assistant responses.
- * Renders headings, bullet/numbered lists, bold, italic, and inline code as React nodes
- * without using dangerouslySetInnerHTML.
+ * Renders headings, bullet/numbered lists, links (safe relative `/` or `http(s)` only),
+ * bold, italic, and inline code as React nodes without using dangerouslySetInnerHTML.
  */
-function renderInline(text: string, keyPrefix: string): ReactNode[] {
+function isSafeHref(rawHref: string): boolean {
+  const href = rawHref.trim();
+  if (!href) return false;
+  if (href.startsWith("/") && !href.startsWith("//")) return true;
+  return /^https?:\/\//i.test(href);
+}
+
+function renderInline(
+  text: string,
+  keyPrefix: string,
+  onLinkClick?: (href: string) => void,
+): ReactNode[] {
   const tokens: ReactNode[] = [];
-  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g;
+  const pattern = /(\[[^\]]+\]\([^)\s]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null = pattern.exec(text);
   let idx = 0;
@@ -20,7 +31,27 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       tokens.push(text.slice(lastIndex, match.index));
     }
     const raw = match[0];
-    if (raw.startsWith("`") && raw.endsWith("`")) {
+    if (raw.startsWith("[")) {
+      const linkMatch = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(raw);
+      if (linkMatch?.[1] && linkMatch[2] && isSafeHref(linkMatch[2])) {
+        const href = linkMatch[2].trim();
+        const isExternal = /^https?:\/\//i.test(href);
+        tokens.push(
+          <a
+            key={`${keyPrefix}-a-${idx++}`}
+            href={href}
+            target={isExternal ? "_blank" : undefined}
+            rel={isExternal ? "noopener noreferrer" : undefined}
+            onClick={() => onLinkClick?.(href)}
+            className="font-medium text-[#5B2333] underline decoration-[#5B2333]/40 underline-offset-2 transition-colors hover:text-[#461A26] hover:decoration-[#5B2333]"
+          >
+            {linkMatch[1]}
+          </a>,
+        );
+      } else {
+        tokens.push(linkMatch?.[1] ?? raw);
+      }
+    } else if (raw.startsWith("`") && raw.endsWith("`")) {
       tokens.push(
         <code
           key={`${keyPrefix}-c-${idx++}`}
@@ -55,9 +86,11 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
 export function MarkdownText({
   content,
   className,
+  onLinkClick,
 }: {
   content: string;
   className?: string;
+  onLinkClick?: (href: string) => void;
 }) {
   const lines = content.split(/\r?\n/);
   const blocks: ReactNode[] = [];
@@ -80,7 +113,7 @@ export function MarkdownText({
           key={`h-${i}`}
           className="pt-1 font-serif text-[15px] font-semibold leading-snug text-[#1F1A17]"
         >
-          {renderInline(headingMatch[2], `h-${i}`)}
+          {renderInline(headingMatch[2], `h-${i}`, onLinkClick)}
         </p>,
       );
       i += 1;
@@ -97,7 +130,7 @@ export function MarkdownText({
         if (!m?.[1]) break;
         items.push(
           <li key={`ul-${i}`} className="leading-relaxed">
-            {renderInline(m[1], `ul-${i}`)}
+            {renderInline(m[1], `ul-${i}`, onLinkClick)}
           </li>,
         );
         i += 1;
@@ -120,7 +153,7 @@ export function MarkdownText({
         if (!m?.[1]) break;
         items.push(
           <li key={`ol-${i}`} className="leading-relaxed">
-            {renderInline(m[1], `ol-${i}`)}
+            {renderInline(m[1], `ol-${i}`, onLinkClick)}
           </li>,
         );
         i += 1;
@@ -136,7 +169,7 @@ export function MarkdownText({
     // Normal paragraph line
     blocks.push(
       <p key={`p-${i}`} className="text-sm leading-relaxed">
-        {renderInline(trimmed, `p-${i}`)}
+        {renderInline(trimmed, `p-${i}`, onLinkClick)}
       </p>,
     );
     i += 1;

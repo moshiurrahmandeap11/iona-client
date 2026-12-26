@@ -298,7 +298,12 @@ export function ChatbotWidget() {
                 >
                   {msg.content ? (
                     msg.role === "assistant" && !msg.error ? (
-                      <MarkdownText content={msg.content} />
+                      <MarkdownText
+                        content={msg.content}
+                        onLinkClick={(href) => {
+                          if (href.startsWith("/")) setOpen(false);
+                        }}
+                      />
                     ) : (
                       msg.content
                     )
