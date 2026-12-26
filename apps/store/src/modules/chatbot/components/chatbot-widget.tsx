@@ -315,8 +315,11 @@ export function ChatbotWidget() {
                   ) : null}
                 </div>
 
-                {/* Grounded DB product cards */}
-                {msg.cards?.products && msg.cards.products.length > 0 ? (
+                {/* Grounded DB product cards (only when reply has no inline product links) */}
+                {!msg.isStreaming &&
+                msg.cards?.products &&
+                msg.cards.products.length > 0 &&
+                !/\]\(\/products\/[^)\s]+\)/.test(msg.content) ? (
                   <div className="grid w-full max-w-[92%] gap-2">
                     {msg.cards.products.map((prod: ChatProductCard) => (
                       <Link
