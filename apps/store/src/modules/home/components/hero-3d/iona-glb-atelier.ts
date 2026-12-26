@@ -1,7 +1,13 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { GLB_CATEGORIES, type GlbCategory, type GlbPreset, type ViewAngle } from "./atelier-looks";
+import {
+  BANGLES_MODEL_URL,
+  type BanglePreset,
+  type FinishMode,
+  type StackSize,
+  type ViewAngle,
+} from "./atelier-looks";
 
 interface ExplodeNode {
   obj: THREE.Object3D;
@@ -9,25 +15,21 @@ interface ExplodeNode {
   explodeOffset: THREE.Vector3;
   baseRot: THREE.Euler;
   explodeRot: THREE.Euler;
-  isHuman: boolean;
+  tier: "core" | "classic" | "bridal" | "loose";
+  isCrown: boolean;
 }
 
-interface LoadedModel {
-  category: GlbCategory;
-  root: THREE.Group;
-  explodeNodes: ExplodeNode[];
-  materials: {
-    primary: THREE.MeshStandardMaterial[];
-    secondary: THREE.MeshStandardMaterial[];
-    accent: THREE.MeshStandardMaterial[];
-    trim: THREE.MeshStandardMaterial[];
-    pearls: THREE.Object3D[];
-  };
+export interface BanglesAtelierState {
+  preset: BanglePreset;
+  finish: FinishMode;
+  stackSize: StackSize;
+  showCrowns: boolean;
+  spread: number;
+  autoRotate: boolean;
 }
 
-export interface GlbAtelierCallbacks {
-  onFirstModelReady?: () => void;
-  onModelLoading?: (loading: boolean) => void;
+export interface BanglesAtelierCallbacks {
+  onReady?: () => void;
   onAutoRotateChange?: (rotating: boolean) => void;
   onFallback?: () => void;
 }
@@ -35,7 +37,7 @@ export interface GlbAtelierCallbacks {
 function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color("#F3ECE2");
+  envScene.background = new THREE.Color("#F5EFE6");
 
   const addPanel = (
     color: string,
@@ -49,18 +51,19 @@ function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
     m.position.set(pos[0], pos[1], pos[2]);
-    m.lookAt(0, 0.85, 0);
+    m.lookAt(0, 0.72, 0);
     envScene.add(m);
   };
 
-  addPanel("#FFF8EE", 1.9, [14, 10], [0, 7, 2]);
-  addPanel("#FFF2D8", 2.8, [7, 9], [8, 3, 6]);
-  addPanel("#EFE6DA", 1.25, [7, 9], [-8, 2, 5]);
-  addPanel("#CBB493", 0.9, [16, 16], [0, -5, 0]);
-  addPanel("#FFFFFF", 4.1, [1.6, 8], [5.5, 4.5, 7.5]);
-  addPanel("#FFE8BC", 3.1, [1.4, 7], [-5.2, 1.2, 6.5]);
+  // Soft balanced jewelry softboxes: crisp thin specular ribbons without washing out deep jewel tones
+  addPanel("#F5ECDE", 1.15, [12, 8], [0, 7, 1.5]);
+  addPanel("#FFFFFF", 3.6, [1.0, 9], [6.2, 4.2, 6.4]);
+  addPanel("#FFF0D2", 2.6, [1.1, 8], [-5.8, 2.2, 6.2]);
+  addPanel("#FFFFFF", 3.2, [0.9, 7], [2.4, 2.8, -6.5]);
+  addPanel("#DFD2BE", 0.55, [16, 16], [0, -5, 0]);
+  addPanel("#F4DFBD", 1.25, [6, 8], [8, 1.8, -2]);
 
-  const rt = pmrem.fromScene(envScene, 0.03);
+  const rt = pmrem.fromScene(envScene, 0.025);
   envScene.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.geometry.dispose();
@@ -78,9 +81,9 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   c.height = size;
   const ctx = c.getContext("2d");
   if (ctx) {
-    const g = ctx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size / 2);
-    g.addColorStop(0, "rgba(42, 24, 28, 0.24)");
-    g.addColorStop(0.55, "rgba(68, 44, 34, 0.10)");
+    const g = ctx.createRadialGradient(size / 2, size / 2, 12, size / 2, size / 2, size / 2);
+    g.addColorStop(0, "rgba(42, 24, 28, 0.30)");
+    g.addColorStop(0.48, "rgba(68, 44, 34, 0.14)");
     g.addColorStop(1, "rgba(250, 248, 245, 0.0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
@@ -89,150 +92,36 @@ function createContactShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Computes custom 3D explode / abstract offsets per node.
- * For Sharee & Borka: EVERY `human_*` node slides gracefully LEFT together as one woman figure,
- * while ALL garment layers separate & float cleanly RIGHT beside her like an atelier display.
+ * Upgrade a glTF MeshStandardMaterial to MeshPhysicalMaterial so glass bangles get real
+ * clearcoat reflections, crisp optical highlights, and soft velvet sheen switching!
  */
-function buildExplodeMap(category: GlbCategory, root: THREE.Group): ExplodeNode[] {
-  const nodes: ExplodeNode[] = [];
-  let bangleIdx = 0;
-
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh) && !obj.name) return;
-    if (!obj.name || obj === root) return;
-    const n = obj.name.toLowerCase();
-    const basePos = obj.position.clone();
-    const baseRot = obj.rotation.clone();
-    const offset = new THREE.Vector3(0, 0, 0);
-    const eRot = new THREE.Euler(0, 0, 0);
-    const isHuman = n.startsWith("human_");
-
-    if (category === "bangles") {
-      if (n.includes("cone")) {
-        offset.set(0, 0, 0);
-      } else if (n.includes("glass_ring") || n.includes("accent_ring") || n.includes("brass_spacer")) {
-        const i = bangleIdx++;
-        const spread = (i - 8) * 0.055 + 0.34;
-        const ang = i * 0.72;
-        offset.set(Math.cos(ang) * 0.24, spread, Math.sin(ang) * 0.24);
-        eRot.set(Math.sin(i) * 0.14, i * 0.2, Math.cos(i) * 0.12);
-      } else if (n.includes("pearl_crown") || n.includes("gem_crown")) {
-        const match = n.match(/(\d+)/);
-        const k = match ? parseInt(match[1] ?? "0", 10) : 0;
-        offset.set((k % 2 === 0 ? 1 : -1) * 0.28, (k - 1.5) * 0.15 + 0.34, 0.24);
-        eRot.set(0.12, 0.28, -0.08);
-      }
-    } else if (category === "sharee") {
-      if (isHuman) {
-        // Whole woman slides smoothly LEFT & turns subtly toward the floating outfit layers
-        offset.set(-0.62, 0.0, -0.08);
-      } else if (n.includes("pallu_zari_0")) {
-        offset.set(0.56, 0.24, 0.20);
-      } else if (n.includes("pallu_zari_1")) {
-        offset.set(0.68, 0.26, 0.22);
-      } else if (n.includes("pallu")) {
-        offset.set(0.62, 0.20, 0.16);
-        eRot.set(0.03, -0.10, -0.02);
-      } else if (n.includes("blouse_sleeve_l")) {
-        offset.set(0.28, 0.12, 0.08);
-      } else if (n.includes("blouse_sleeve_r")) {
-        offset.set(0.46, 0.12, 0.08);
-      } else if (n.includes("blouse")) {
-        offset.set(0.36, 0.12, 0.08);
-      } else if (n.includes("hem_zari_waist")) {
-        offset.set(0.38, 0.06, 0.12);
-      } else if (n.includes("hem_zari")) {
-        offset.set(0.40, -0.04, 0.10);
-      } else if (n.includes("skirt")) {
-        offset.set(0.40, -0.02, 0.02);
-      }
-    } else if (category === "borka") {
-      if (isHuman) {
-        // Whole woman slides smoothly LEFT together while abaya, hijab & sleeves float RIGHT
-        offset.set(-0.62, 0.0, -0.08);
-      } else if (n.includes("hijab_wrap")) {
-        offset.set(0.42, 0.18, 0.08);
-      } else if (n.includes("hijab_cowl")) {
-        offset.set(0.44, 0.14, 0.16);
-      } else if (n.includes("front_trim") || n.includes("buttons")) {
-        offset.set(0.44, 0.02, 0.34);
-      } else if (n.includes("sleeve_l") || n.includes("cuff_trim_l")) {
-        offset.set(0.18, 0.04, 0.10);
-        eRot.set(0, 0, 0.08);
-      } else if (n.includes("sleeve_r") || n.includes("cuff_trim_r")) {
-        offset.set(0.68, 0.04, 0.10);
-        eRot.set(0, 0, -0.08);
-      } else if (n.includes("body")) {
-        offset.set(0.42, -0.02, 0.0);
-      }
-    }
-
-    if (isHuman || offset.lengthSq() > 0.0001 || eRot.x !== 0 || eRot.y !== 0 || eRot.z !== 0) {
-      nodes.push({ obj, basePos, explodeOffset: offset, baseRot, explodeRot: eRot, isHuman });
-    }
+function upgradeToPhysical(src: THREE.MeshStandardMaterial): THREE.MeshPhysicalMaterial {
+  const p = new THREE.MeshPhysicalMaterial({
+    name: src.name,
+    color: src.color.clone(),
+    map: src.map ?? null,
+    roughness: src.roughness,
+    metalness: src.metalness,
+    roughnessMap: src.roughnessMap ?? null,
+    metalnessMap: src.metalnessMap ?? null,
+    transparent: src.transparent,
+    opacity: src.opacity,
+    side: THREE.FrontSide,
+    envMapIntensity: 0.95,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.04,
+    reflectivity: 1.0,
+    ior: 1.52,
+    sheen: 0.0,
+    sheenRoughness: 0.72,
+    sheenColor: new THREE.Color("#FFFFFF"),
   });
-
-  return nodes;
+  return p;
 }
 
-function classifyMaterials(category: GlbCategory, root: THREE.Group): LoadedModel["materials"] {
-  const mats: LoadedModel["materials"] = {
-    primary: [],
-    secondary: [],
-    accent: [],
-    trim: [],
-    pearls: [],
-  };
-
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const n = (obj.name || "").toLowerCase();
-    // Never overwrite skin, hair, eyes, lips, inner slip, or footwear during color swaps
-    if (n.startsWith("human_")) return;
-
-    const srcMat = obj.material as THREE.MeshStandardMaterial;
-    if (!srcMat) return;
-    const m = srcMat.clone();
-    obj.material = m;
-
-    if (category === "bangles") {
-      if (n.includes("pearl_crown") || n.includes("gem_crown")) {
-        mats.pearls.push(obj);
-        mats.trim.push(m);
-      } else if (n.includes("glass_ring")) {
-        mats.primary.push(m);
-      } else if (n.includes("accent_ring")) {
-        mats.secondary.push(m);
-      } else if (n.includes("brass_spacer")) {
-        mats.accent.push(m);
-      }
-    } else if (category === "sharee") {
-      if (n.includes("sharee_skirt") || n.includes("sharee_pallu")) {
-        mats.primary.push(m);
-      } else if (n.includes("sharee_blouse")) {
-        mats.secondary.push(m);
-      } else if (n.includes("zari")) {
-        mats.accent.push(m);
-      }
-    } else if (category === "borka") {
-      if (n.includes("borka_body") || n.includes("borka_sleeve")) {
-        mats.primary.push(m);
-      } else if (n.includes("borka_hijab")) {
-        mats.secondary.push(m);
-      } else if (n.includes("trim")) {
-        mats.accent.push(m);
-      } else if (n.includes("buttons")) {
-        mats.trim.push(m);
-      }
-    }
-  });
-
-  return mats;
-}
-
-export class IonaGlbAtelier {
+export class IonaBanglesAtelier {
   private readonly container: HTMLElement;
-  private readonly callbacks: GlbAtelierCallbacks;
+  private readonly callbacks: BanglesAtelierCallbacks;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
@@ -240,27 +129,29 @@ export class IonaGlbAtelier {
   private readonly envTexture: THREE.Texture;
   private readonly loader = new GLTFLoader();
   private readonly stageGroup = new THREE.Group();
-  private readonly shadowMesh: THREE.Mesh;
   private readonly shadowTex: THREE.CanvasTexture;
-  private readonly plinthMesh: THREE.Mesh;
   private readonly dustPoints: THREE.Points;
 
-  private readonly loadedModels = new Map<GlbCategory, LoadedModel>();
-  private activeCategory: GlbCategory;
-  private activePreset: GlbPreset;
-  private targetExplode = 0;
-  private currentExplode = 0;
-  private switchSpin = 0;
+  private root: THREE.Group | null = null;
+  private explodeNodes: ExplodeNode[] = [];
+  private primaryMats: THREE.MeshPhysicalMaterial[] = [];
+  private secondaryMats: THREE.MeshPhysicalMaterial[] = [];
+  private accentMats: THREE.MeshStandardMaterial[] = [];
+  private pearlMats: THREE.MeshStandardMaterial[] = [];
+  private crownObjects: THREE.Object3D[] = [];
+
+  private state: BanglesAtelierState;
+  private currentSpread = 0;
+  private switchPulse = 0;
   private isCompact = false;
-  private cameraTweenTarget: { pos: THREE.Vector3; lookAt: THREE.Vector3 } | null = null;
-  private baseStageX = 0.65;
+  private cameraTween: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  private baseTargetX = 0.28;
 
   private rafId: number | null = null;
   private lastTime = 0;
   private elapsed = 0;
   private inView = true;
   private disposed = false;
-  private firstReadyFired = false;
 
   private readonly resizeObserver: ResizeObserver;
   private readonly intersectionObserver: IntersectionObserver;
@@ -268,17 +159,17 @@ export class IonaGlbAtelier {
   private readonly tmpPrimary = new THREE.Color();
   private readonly tmpSecondary = new THREE.Color();
   private readonly tmpAccent = new THREE.Color();
-  private readonly tmpTrim = new THREE.Color();
+  private readonly tmpPearl = new THREE.Color();
+  private readonly tmpSheen = new THREE.Color();
 
   constructor(
     container: HTMLElement,
-    initialPreset: GlbPreset,
-    callbacks: GlbAtelierCallbacks = {},
+    initialState: BanglesAtelierState,
+    callbacks: BanglesAtelierCallbacks = {},
   ) {
     this.container = container;
+    this.state = { ...initialState };
     this.callbacks = callbacks;
-    this.activeCategory = initialPreset.category;
-    this.activePreset = initialPreset;
 
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 320);
@@ -289,11 +180,11 @@ export class IonaGlbAtelier {
       alpha: true,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isCompact ? 1.25 : 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isCompact ? 1.3 : 2));
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.03;
+    this.renderer.toneMappingExposure = 0.96;
     this.renderer.domElement.style.display = "block";
     this.renderer.domElement.style.width = "100%";
     this.renderer.domElement.style.height = "100%";
@@ -304,24 +195,24 @@ export class IonaGlbAtelier {
     this.envTexture = createStudioEnvironment(this.renderer);
     this.scene.environment = this.envTexture;
 
-    this.camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 40);
-    this.camera.position.set(0.32, 1.42, this.isCompact ? 5.15 : 4.55);
+    this.camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 30);
+    this.camera.position.set(0.32, 1.54, this.isCompact ? 4.35 : 4.25);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
-    this.controls.minDistance = 1.6;
-    this.controls.maxDistance = 6.8;
-    this.controls.minPolarAngle = 0.22;
+    this.controls.minDistance = 1.35;
+    this.controls.maxDistance = 5.6;
+    this.controls.minPolarAngle = 0.12;
     this.controls.maxPolarAngle = Math.PI * 0.56;
-    this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.72;
-    this.controls.target.set(0.30, 0.88, 0);
+    this.controls.autoRotate = initialState.autoRotate;
+    this.controls.autoRotateSpeed = 0.85;
+    this.controls.target.set(this.baseTargetX, 0.72, 0);
     this.controls.update();
 
     this.controls.addEventListener("start", () => {
-      this.cameraTweenTarget = null;
+      this.cameraTween = null;
       if (this.controls.autoRotate) {
         this.controls.autoRotate = false;
         this.callbacks.onAutoRotateChange?.(false);
@@ -332,40 +223,43 @@ export class IonaGlbAtelier {
       this.renderer.domElement.style.cursor = "grab";
     });
 
-    // Boutique studio lighting
-    this.scene.add(new THREE.HemisphereLight("#FFF9F0", "#D6C3A8", 1.0));
-    const key = new THREE.DirectionalLight("#FFF2DE", 2.05);
-    key.position.set(4.5, 6.2, 5.5);
+    // Studio jewelry lighting
+    this.scene.add(new THREE.HemisphereLight("#FFFBF2", "#D6C2A5", 1.05));
+    const key = new THREE.DirectionalLight("#FFF5E4", 2.15);
+    key.position.set(4.5, 6.2, 5.2);
     this.scene.add(key);
-    const fill = new THREE.DirectionalLight("#EFE4E7", 0.90);
-    fill.position.set(-4.5, 2.2, 3.8);
+    const fill = new THREE.DirectionalLight("#F1E5E8", 0.95);
+    fill.position.set(-4.5, 2.2, 3.6);
     this.scene.add(fill);
-    const rim = new THREE.DirectionalLight("#E2BE72", 1.3);
-    rim.position.set(-1.5, 4.0, -5.0);
+    const rim = new THREE.DirectionalLight("#E6C474", 1.55);
+    rim.position.set(-1.5, 4.2, -5.0);
     this.scene.add(rim);
 
-    // Subtle soft marble-linen contact plinth (expands horizontally when woman slides aside!)
-    const plinthGeo = new THREE.CylinderGeometry(1.02, 1.08, 0.036, 64);
-    const plinthMat = new THREE.MeshStandardMaterial({
-      color: "#F3EDE4",
-      roughness: 0.74,
-      metalness: 0.04,
-    });
-    this.plinthMesh = new THREE.Mesh(plinthGeo, plinthMat);
-    this.plinthMesh.position.set(0, -0.018, 0);
-    this.stageGroup.add(this.plinthMesh);
+    // Subtle soft marble display plinth + contact shadow
+    const plinth = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.18, 1.24, 0.036, 72),
+      new THREE.MeshStandardMaterial({
+        color: "#F3EDE4",
+        roughness: 0.68,
+        metalness: 0.06,
+      }),
+    );
+    plinth.position.set(0, -0.018, 0);
+    this.stageGroup.add(plinth);
 
     this.shadowTex = createContactShadowTexture();
-    const sMat = new THREE.MeshBasicMaterial({
-      map: this.shadowTex,
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.85,
-    });
-    this.shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), sMat);
-    this.shadowMesh.rotation.x = -Math.PI / 2;
-    this.shadowMesh.position.set(0, 0.002, 0);
-    this.stageGroup.add(this.shadowMesh);
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.35, 2.35),
+      new THREE.MeshBasicMaterial({
+        map: this.shadowTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.85,
+      }),
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(0, 0.002, 0);
+    this.stageGroup.add(shadow);
 
     this.dustPoints = this.createDustPoints();
     this.stageGroup.add(this.dustPoints);
@@ -373,20 +267,7 @@ export class IonaGlbAtelier {
     this.updateStageOffset(width);
     this.scene.add(this.stageGroup);
 
-    // Load active .glb immediately, preload remaining 2 in background
-    void this.ensureModelLoaded(initialPreset.category).then((model) => {
-      if (!model || this.disposed) return;
-      this.applyPresetMaterials(model, initialPreset, true);
-      if (!this.firstReadyFired) {
-        this.firstReadyFired = true;
-        this.callbacks.onFirstModelReady?.();
-      }
-      for (const cat of GLB_CATEGORIES) {
-        if (cat.id !== initialPreset.category) {
-          void this.ensureModelLoaded(cat.id);
-        }
-      }
-    });
+    void this.loadBanglesModel();
 
     this.renderer.domElement.addEventListener("webglcontextlost", this.handleContextLost, false);
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -408,27 +289,27 @@ export class IonaGlbAtelier {
   }
 
   private createDustPoints(): THREE.Points {
-    const count = 42;
+    const count = 48;
     const pos = new Float32Array(count * 3);
-    let seed = 33;
+    let seed = 41;
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
     for (let i = 0; i < count; i += 1) {
-      pos[i * 3] = (rand() - 0.5) * 3.4;
-      pos[i * 3 + 1] = rand() * 2.1;
-      pos[i * 3 + 2] = (rand() - 0.5) * 2.6;
+      pos[i * 3] = (rand() - 0.5) * 3.0;
+      pos[i * 3 + 1] = rand() * 1.9;
+      pos[i * 3 + 2] = (rand() - 0.5) * 2.4;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     return new THREE.Points(
       geo,
       new THREE.PointsMaterial({
-        color: "#C8A04E",
-        size: 0.022,
+        color: "#CCA04A",
+        size: 0.020,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.44,
         depthWrite: false,
       }),
     );
@@ -437,158 +318,239 @@ export class IonaGlbAtelier {
   private updateStageOffset(width: number): void {
     this.isCompact = width < 768;
     if (width >= 1024) {
-      this.baseStageX = 0.68;
-      this.controls.target.set(0.32, 0.88, 0);
+      this.stageGroup.position.set(0.62, 0, 0);
+      this.baseTargetX = 0.28;
     } else if (width >= 640) {
-      this.baseStageX = 0.42;
-      this.controls.target.set(0.18, 0.88, 0);
+      this.stageGroup.position.set(0.38, 0, 0);
+      this.baseTargetX = 0.16;
     } else {
-      this.baseStageX = 0.0;
-      this.controls.target.set(0, 0.88, 0);
+      this.stageGroup.position.set(0, 0.06, 0);
+      this.baseTargetX = 0.0;
     }
-    this.stageGroup.position.set(this.baseStageX, this.isCompact ? 0.10 : 0, 0);
+    this.controls.target.set(this.baseTargetX, 0.72, 0);
     this.controls.update();
   }
 
-  private async ensureModelLoaded(category: GlbCategory): Promise<LoadedModel | null> {
-    const existing = this.loadedModels.get(category);
-    if (existing) return existing;
-
-    const spec = GLB_CATEGORIES.find((c) => c.id === category);
-    if (!spec) return null;
-
-    if (category === this.activeCategory) this.callbacks.onModelLoading?.(true);
-
+  private async loadBanglesModel(): Promise<void> {
     try {
-      const gltf = await this.loader.loadAsync(spec.modelUrl);
-      if (this.disposed) return null;
+      const gltf = await this.loader.loadAsync(BANGLES_MODEL_URL);
+      if (this.disposed) return;
 
       const root = gltf.scene;
-      root.visible = category === this.activeCategory;
-      root.scale.setScalar(category === "bangles" ? 0.80 : 1.0);
+      root.scale.setScalar(0.84);
+      this.root = root;
 
-      const materials = classifyMaterials(category, root);
-      const explodeNodes = buildExplodeMap(category, root);
-      const loaded: LoadedModel = { category, root, explodeNodes, materials };
+      const ringNodes: THREE.Object3D[] = [];
+      root.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const n = (obj.name || "").toLowerCase();
+        const src = obj.material as THREE.MeshStandardMaterial;
+        if (!src) return;
+
+        if (n.includes("glass_ring") || n.includes("loose_bangle_0")) {
+          const pm = upgradeToPhysical(src);
+          obj.material = pm;
+          this.primaryMats.push(pm);
+          if (!n.includes("loose")) ringNodes.push(obj);
+        } else if (n.includes("accent_ring") || n.includes("loose_bangle_1")) {
+          const pm = upgradeToPhysical(src);
+          pm.transparent = false;
+          pm.opacity = 1.0;
+          obj.material = pm;
+          this.secondaryMats.push(pm);
+          if (!n.includes("loose")) ringNodes.push(obj);
+        } else if (n.includes("brass_spacer") || n.includes("spacer_beads") || n.includes("stand_brass") || n.includes("loose_bangle_2")) {
+          const cloned = src.clone();
+          obj.material = cloned;
+          this.accentMats.push(cloned);
+          if (n.includes("brass_spacer")) ringNodes.push(obj);
+        } else if (n.includes("bezel_crown")) {
+          const cloned = src.clone();
+          obj.material = cloned;
+          this.accentMats.push(cloned);
+          this.crownObjects.push(obj);
+        } else if (n.includes("pearl_crown") || n.includes("gem_crown")) {
+          const cloned = src.clone();
+          obj.material = cloned;
+          this.pearlMats.push(cloned);
+          this.crownObjects.push(obj);
+        }
+      });
+
+      // Compute clean per-node spiral explode offsets (keeping cone stand grounded on plinth!)
+      // Attach crowns & rava beads directly to their matching parent ring's explode offset & tier!
+      let ringIdx = 0;
+      const totalRings = Math.max(ringNodes.length, 1);
+      const spacerExplode = new Map<number, { offset: THREE.Vector3; rot: THREE.Euler; tier: ExplodeNode["tier"] }>();
+      const accentExplode = new Map<number, { offset: THREE.Vector3; rot: THREE.Euler; tier: ExplodeNode["tier"] }>();
+
+      root.traverse((obj) => {
+        if (!obj.name || obj === root) return;
+        const n = obj.name.toLowerCase();
+        if (n.includes("glass_ring") || n.includes("accent_ring") || n.includes("brass_spacer")) {
+          const basePos = obj.position.clone();
+          const baseRot = obj.rotation.clone();
+          const i = ringIdx++;
+          const distFromCenter = Math.abs(i - (totalRings - 1) * 0.5);
+          const tier: ExplodeNode["tier"] = distFromCenter <= 4.6 ? "core" : distFromCenter <= 7.6 ? "classic" : "bridal";
+          const spreadY = (i - (totalRings - 1) * 0.5) * 0.048 + 0.34;
+          const ang = i * 0.68;
+          const offset = new THREE.Vector3(Math.cos(ang) * 0.25, spreadY, Math.sin(ang) * 0.25);
+          const eRot = new THREE.Euler(Math.sin(i * 1.1) * 0.12, i * 0.20, Math.cos(i * 0.9) * 0.10);
+
+          this.explodeNodes.push({ obj, basePos, explodeOffset: offset, baseRot, explodeRot: eRot, tier, isCrown: false });
+
+          const m = n.match(/(\d+)/);
+          const idxNum = m ? parseInt(m[1] ?? "0", 10) : 0;
+          if (n.includes("brass_spacer")) spacerExplode.set(idxNum, { offset, rot: eRot, tier });
+          if (n.includes("accent_ring")) accentExplode.set(idxNum, { offset, rot: eRot, tier });
+        }
+      });
+
+      root.traverse((obj) => {
+        if (!obj.name || obj === root) return;
+        const n = obj.name.toLowerCase();
+        const basePos = obj.position.clone();
+        const baseRot = obj.rotation.clone();
+
+        if (n.includes("spacer_beads")) {
+          const m = n.match(/(\d+)/);
+          const k = m ? parseInt(m[1] ?? "0", 10) : 0;
+          const parent = spacerExplode.get(k);
+          const offset = parent ? parent.offset.clone() : new THREE.Vector3(0, 0.34, 0);
+          const eRot = parent ? parent.rot.clone() : new THREE.Euler();
+          const tier = parent ? parent.tier : "classic";
+          this.explodeNodes.push({ obj, basePos, explodeOffset: offset, baseRot, explodeRot: eRot, tier, isCrown: false });
+        } else if (n.includes("pearl_crown") || n.includes("gem_crown") || n.includes("bezel_crown")) {
+          const m = n.match(/(\d+)/);
+          const k = m ? parseInt(m[1] ?? "0", 10) : 0;
+          const parent = accentExplode.get(k);
+          const offset = parent ? parent.offset.clone() : new THREE.Vector3(0, 0.34, 0);
+          // Slight subtle radial/vertical lift so crowns separate delicately right beside their ring!
+          offset.y += 0.035;
+          const eRot = parent ? parent.rot.clone() : new THREE.Euler();
+          const tier = parent ? parent.tier : "classic";
+          this.explodeNodes.push({ obj, basePos, explodeOffset: offset, baseRot, explodeRot: eRot, tier, isCrown: true });
+        } else if (n.includes("loose_bangle")) {
+          const m = n.match(/(\d+)/);
+          const k = m ? parseInt(m[1] ?? "0", 10) : 0;
+          const offset = new THREE.Vector3(0.18 + k * 0.07, 0.12 + k * 0.10, 0.14);
+          const eRot = new THREE.Euler(0.12, 0.25, -0.08);
+          this.explodeNodes.push({ obj, basePos, explodeOffset: offset, baseRot, explodeRot: eRot, tier: "loose", isCrown: false });
+        }
+      });
 
       this.stageGroup.add(root);
-      this.loadedModels.set(category, loaded);
-
-      if (category === this.activeCategory) {
-        this.applyPresetMaterials(loaded, this.activePreset, true);
-        this.callbacks.onModelLoading?.(false);
-      }
-      return loaded;
+      this.applyImmediateState();
+      this.callbacks.onReady?.();
     } catch {
-      if (category === this.activeCategory) {
-        this.callbacks.onModelLoading?.(false);
-        this.callbacks.onFallback?.();
-      }
-      return null;
+      this.callbacks.onFallback?.();
     }
   }
 
-  public setPreset(preset: GlbPreset): void {
-    const catChanged = preset.category !== this.activeCategory;
-    this.activeCategory = preset.category;
-    this.activePreset = preset;
-
-    if (catChanged) {
-      this.switchSpin = 1.0;
-      this.loadedModels.forEach((m, cat) => {
-        m.root.visible = cat === preset.category;
-      });
-      void this.ensureModelLoaded(preset.category).then((model) => {
-        if (!model || this.disposed || this.activeCategory !== preset.category) return;
-        model.root.visible = true;
-        this.applyPresetMaterials(model, preset, false);
-      });
-    } else {
-      const model = this.loadedModels.get(preset.category);
-      if (model) this.applyPresetMaterials(model, preset, false);
-    }
-  }
-
-  public setExplodeAmount(amount: number): void {
-    const prev = this.targetExplode;
-    this.targetExplode = THREE.MathUtils.clamp(amount, 0, 1);
-    if (prev <= 0.2 && this.targetExplode > 0.25) {
-      // Smoothly face front whenever separating layers so woman (left) + outfit (right) frame cleanly!
-      this.setViewAngle("front");
-    }
-  }
-
-  public setAutoRotate(enabled: boolean): void {
-    this.controls.autoRotate = enabled;
-    if (enabled) this.cameraTweenTarget = null;
+  public updateState(next: BanglesAtelierState): void {
+    const presetChanged = next.preset.id !== this.state.preset.id;
+    this.state = { ...next };
+    if (presetChanged) this.switchPulse = 1.0;
+    this.controls.autoRotate = next.autoRotate;
+    this.updateVisibility();
   }
 
   public setViewAngle(angle: ViewAngle): void {
-    const tx = this.controls.target.x;
-    const ty = 0.88;
-    const baseDist = this.isCompact ? 5.25 : this.targetExplode > 0.25 ? 4.95 : 4.55;
-    let px = tx;
-    let py = 1.42;
-    let pz = baseDist;
+    const tx = this.baseTargetX;
+    let pos: THREE.Vector3;
+    let target = new THREE.Vector3(tx, 0.72, 0);
 
     if (angle === "front") {
-      px = tx + 0.15;
-      py = 1.42;
-      pz = baseDist;
-    } else if (angle === "side") {
-      px = tx + baseDist * 0.96;
-      py = 1.38;
-      pz = 0.35;
-    } else if (angle === "back") {
-      px = tx - 0.18;
-      py = 1.42;
-      pz = -baseDist;
+      pos = new THREE.Vector3(tx + 0.06, 1.54, this.isCompact ? 4.35 : 4.25);
+    } else if (angle === "top") {
+      pos = new THREE.Vector3(tx, 3.65, 1.45);
+      target = new THREE.Vector3(tx, 0.58, 0);
+    } else {
+      // Intimate macro close-up to inspect pearl bezels, crystal facets & glass chamfer!
+      pos = new THREE.Vector3(tx + 0.42, 0.86, 1.95);
+      target = new THREE.Vector3(tx + 0.05, 0.70, 0.15);
     }
 
     this.controls.autoRotate = false;
     this.callbacks.onAutoRotateChange?.(false);
-    this.cameraTweenTarget = {
-      pos: new THREE.Vector3(px, py, pz),
-      lookAt: new THREE.Vector3(tx, ty, 0),
-    };
+    this.cameraTween = { pos, target };
   }
 
   public resetView(): void {
     this.controls.autoRotate = true;
     this.callbacks.onAutoRotateChange?.(true);
-    this.cameraTweenTarget = {
-      pos: new THREE.Vector3(0.32, 1.42, this.isCompact ? 5.15 : 4.55),
-      lookAt: new THREE.Vector3(this.isCompact ? 0 : this.baseStageX - 0.36, 0.88, 0),
+    this.cameraTween = {
+      pos: new THREE.Vector3(0.32, 1.54, this.isCompact ? 4.35 : 4.25),
+      target: new THREE.Vector3(this.baseTargetX, 0.72, 0),
     };
   }
 
-  private applyPresetMaterials(model: LoadedModel, preset: GlbPreset, immediate: boolean): void {
+  private getFinishTargets(finish: FinishMode): {
+    roughness: number;
+    metalness: number;
+    opacity: number;
+    clearcoat: number;
+    sheen: number;
+    envIntensity: number;
+  } {
+    if (finish === "velvet") {
+      return { roughness: 0.90, metalness: 0.02, opacity: 1.0, clearcoat: 0.0, sheen: 0.52, envIntensity: 0.38 };
+    }
+    if (finish === "metallic") {
+      return { roughness: 0.22, metalness: 0.92, opacity: 1.0, clearcoat: 0.55, sheen: 0.0, envIntensity: 1.25 };
+    }
+    // glass (deep jewel-toned translucent kancher churi!)
+    return { roughness: 0.07, metalness: 0.10, opacity: 0.88, clearcoat: 1.0, sheen: 0.0, envIntensity: 0.95 };
+  }
+
+  private updateVisibility(): void {
+    const showClassic = this.state.stackSize === "classic" || this.state.stackSize === "bridal";
+    const showBridal = this.state.stackSize === "bridal";
+
+    for (const node of this.explodeNodes) {
+      if (node.isCrown && !this.state.showCrowns) {
+        node.obj.visible = false;
+        continue;
+      }
+      if (node.tier === "classic") node.obj.visible = showClassic;
+      else if (node.tier === "bridal") node.obj.visible = showBridal;
+      else node.obj.visible = true;
+    }
+  }
+
+  private applyImmediateState(): void {
+    const { preset, finish } = this.state;
+    const ft = this.getFinishTargets(finish);
     this.tmpPrimary.set(preset.primaryColor);
     this.tmpSecondary.set(preset.secondaryColor);
     this.tmpAccent.set(preset.accentColor);
-    this.tmpTrim.set(preset.trimColor);
+    this.tmpPearl.set(preset.pearlColor);
 
-    for (const p of model.materials.pearls) {
-      p.visible = preset.showPearls;
+    for (const m of this.primaryMats) {
+      m.color.copy(this.tmpPrimary);
+      m.roughness = ft.roughness;
+      m.metalness = ft.metalness;
+      m.opacity = ft.opacity;
+      m.transparent = ft.opacity < 0.99;
+      m.clearcoat = ft.clearcoat;
+      m.sheen = ft.sheen;
+      m.envMapIntensity = ft.envIntensity;
+      m.sheenColor.copy(this.tmpPrimary).lerp(new THREE.Color("#FFFFFF"), 0.20);
     }
-
-    if (immediate) {
-      for (const m of model.materials.primary) {
-        m.color.copy(this.tmpPrimary);
-        if (!m.roughnessMap) m.roughness = preset.primaryRoughness;
-        if (!m.metalnessMap) m.metalness = preset.primaryMetalness;
-        if (m.transparent) m.opacity = preset.glassOpacity;
-      }
-      for (const m of model.materials.secondary) {
-        m.color.copy(this.tmpSecondary);
-      }
-      for (const m of model.materials.accent) {
-        m.color.copy(this.tmpAccent);
-      }
-      for (const m of model.materials.trim) {
-        m.color.copy(this.tmpTrim);
-      }
+    for (const m of this.secondaryMats) {
+      m.color.copy(this.tmpSecondary);
+      m.clearcoat = finish === "velvet" ? 0 : 0.62;
+      m.sheen = finish === "velvet" ? 0.52 : 0.0;
+      m.envMapIntensity = finish === "velvet" ? 0.38 : 0.90;
     }
+    for (const m of this.accentMats) {
+      m.color.copy(this.tmpAccent);
+    }
+    for (const m of this.pearlMats) {
+      m.color.copy(this.tmpPearl);
+    }
+    this.updateVisibility();
   }
 
   private handleContextLost = (e: Event): void => {
@@ -602,7 +564,7 @@ export class IonaGlbAtelier {
     const h = Math.max(this.container.clientHeight, 320);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.25 : 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.3 : 2));
     this.renderer.setSize(w, h);
     this.updateStageOffset(w);
   }
@@ -617,74 +579,72 @@ export class IonaGlbAtelier {
     const dt = Math.min((now - this.lastTime) / 1000, 0.05);
     this.lastTime = now;
     this.elapsed += dt;
-
     const lerp = 1 - Math.exp(-6.5 * dt);
-    this.currentExplode = THREE.MathUtils.lerp(this.currentExplode, this.targetExplode, lerp);
-    this.switchSpin = THREE.MathUtils.lerp(this.switchSpin, 0, 1 - Math.exp(-5.0 * dt));
 
-    if (this.cameraTweenTarget) {
-      this.camera.position.lerp(this.cameraTweenTarget.pos, lerp * 0.9);
-      this.controls.target.lerp(this.cameraTweenTarget.lookAt, lerp * 0.9);
-      if (this.camera.position.distanceTo(this.cameraTweenTarget.pos) < 0.02) {
-        this.cameraTweenTarget = null;
+    this.currentSpread = THREE.MathUtils.lerp(this.currentSpread, this.state.spread, lerp);
+    this.switchPulse = THREE.MathUtils.lerp(this.switchPulse, 0, 1 - Math.exp(-5.5 * dt));
+
+    if (this.cameraTween) {
+      this.camera.position.lerp(this.cameraTween.pos, lerp * 0.85);
+      this.controls.target.lerp(this.cameraTween.target, lerp * 0.85);
+      if (this.camera.position.distanceTo(this.cameraTween.pos) < 0.015) {
+        this.cameraTween = null;
       }
     }
 
-    const active = this.loadedModels.get(this.activeCategory);
-    if (active) {
-      this.tmpPrimary.set(this.activePreset.primaryColor);
-      this.tmpSecondary.set(this.activePreset.secondaryColor);
-      this.tmpAccent.set(this.activePreset.accentColor);
-      this.tmpTrim.set(this.activePreset.trimColor);
+    if (this.root) {
+      const { preset, finish } = this.state;
+      const ft = this.getFinishTargets(finish);
+      this.tmpPrimary.set(preset.primaryColor);
+      this.tmpSecondary.set(preset.secondaryColor);
+      this.tmpAccent.set(preset.accentColor);
+      this.tmpPearl.set(preset.pearlColor);
+      this.tmpSheen.copy(this.tmpPrimary).lerp(new THREE.Color("#FFFFFF"), 0.20);
 
-      for (const m of active.materials.primary) {
+      for (const m of this.primaryMats) {
         m.color.lerp(this.tmpPrimary, lerp);
-        if (!m.roughnessMap) m.roughness = THREE.MathUtils.lerp(m.roughness, this.activePreset.primaryRoughness, lerp);
-        if (!m.metalnessMap) m.metalness = THREE.MathUtils.lerp(m.metalness, this.activePreset.primaryMetalness, lerp);
-        if (m.transparent) m.opacity = THREE.MathUtils.lerp(m.opacity, this.activePreset.glassOpacity, lerp);
+        m.roughness = THREE.MathUtils.lerp(m.roughness, ft.roughness, lerp);
+        m.metalness = THREE.MathUtils.lerp(m.metalness, ft.metalness, lerp);
+        m.opacity = THREE.MathUtils.lerp(m.opacity, ft.opacity, lerp);
+        m.transparent = m.opacity < 0.99;
+        m.clearcoat = THREE.MathUtils.lerp(m.clearcoat, ft.clearcoat, lerp);
+        m.sheen = THREE.MathUtils.lerp(m.sheen, ft.sheen, lerp);
+        m.envMapIntensity = THREE.MathUtils.lerp(m.envMapIntensity, ft.envIntensity, lerp);
+        m.sheenColor.lerp(this.tmpSheen, lerp);
       }
-      for (const m of active.materials.secondary) {
+      for (const m of this.secondaryMats) {
         m.color.lerp(this.tmpSecondary, lerp);
+        m.clearcoat = THREE.MathUtils.lerp(m.clearcoat, finish === "velvet" ? 0 : 0.62, lerp);
+        m.sheen = THREE.MathUtils.lerp(m.sheen, finish === "velvet" ? 0.52 : 0.0, lerp);
+        m.envMapIntensity = THREE.MathUtils.lerp(m.envMapIntensity, finish === "velvet" ? 0.38 : 0.90, lerp);
       }
-      for (const m of active.materials.accent) {
+      for (const m of this.accentMats) {
         m.color.lerp(this.tmpAccent, lerp);
       }
-      for (const m of active.materials.trim) {
-        m.color.lerp(this.tmpTrim, lerp);
+      for (const m of this.pearlMats) {
+        m.color.lerp(this.tmpPearl, lerp);
       }
 
-      const e = this.currentExplode;
-      const isHumanCat = this.activeCategory !== "bangles";
+      // Gentle alive breathing + subtle spin flourish when swapping presets
+      this.root.rotation.y = this.switchPulse * Math.PI * 0.65;
+      this.root.position.y = Math.sin(this.elapsed * 0.9) * 0.008;
 
-      // Widen marble plinth gracefully during side-by-side explode so woman + garments share one stage
-      const plinthScaleX = isHumanCat ? 1.0 + e * 0.36 : 1.0;
-      this.plinthMesh.scale.set(plinthScaleX, 1, 1);
-      this.shadowMesh.scale.set(plinthScaleX, 1, 1);
-
-      // Gentle vertical breath & switch spin
-      active.root.rotation.y = this.switchSpin * Math.PI * 1.15;
-      active.root.position.y = Math.sin(this.elapsed * 0.9) * 0.01 + this.switchSpin * 0.12;
-
-      for (const node of active.explodeNodes) {
+      const e = this.currentSpread;
+      for (const node of this.explodeNodes) {
         node.obj.position.set(
           node.basePos.x + node.explodeOffset.x * e,
           node.basePos.y + node.explodeOffset.y * e,
           node.basePos.z + node.explodeOffset.z * e,
         );
-        if (node.isHuman) {
-          // Keep all human parts strictly locked together while she steps aside!
-          node.obj.rotation.copy(node.baseRot);
-        } else {
-          node.obj.rotation.set(
-            node.baseRot.x + node.explodeRot.x * e,
-            node.baseRot.y + node.explodeRot.y * e + e * 0.18 * Math.sin(this.elapsed * 0.8 + node.basePos.y * 3),
-            node.baseRot.z + node.explodeRot.z * e,
-          );
-        }
+        node.obj.rotation.set(
+          node.baseRot.x + node.explodeRot.x * e,
+          node.baseRot.y + node.explodeRot.y * e + e * 0.22 * Math.sin(this.elapsed * 0.8 + node.basePos.y * 4),
+          node.baseRot.z + node.explodeRot.z * e,
+        );
       }
     }
 
-    this.dustPoints.rotation.y = this.elapsed * 0.04;
+    this.dustPoints.rotation.y = this.elapsed * 0.045;
     (this.dustPoints.material as THREE.PointsMaterial).color.lerp(this.tmpAccent, lerp);
 
     this.controls.update();

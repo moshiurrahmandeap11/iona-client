@@ -1,43 +1,46 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { GlbPreset, ViewAngle } from "./atelier-looks";
-import { IonaGlbAtelier } from "./iona-glb-atelier";
+import type { BanglePreset, FinishMode, StackSize, ViewAngle } from "./atelier-looks";
+import { IonaBanglesAtelier } from "./iona-glb-atelier";
 
 interface AtelierCanvasProps {
-  activePreset: GlbPreset;
-  explodeAmount: number;
+  preset: BanglePreset;
+  finish: FinishMode;
+  stackSize: StackSize;
+  showCrowns: boolean;
+  spread: number;
   autoRotate: boolean;
   viewCommand: { angle: ViewAngle; seq: number } | null;
   resetSignal: number;
   onReady?: () => void;
-  onLoading?: (loading: boolean) => void;
   onAutoRotateChange?: (rotating: boolean) => void;
   onFallback?: () => void;
 }
 
 export function AtelierCanvas({
-  activePreset,
-  explodeAmount,
+  preset,
+  finish,
+  stackSize,
+  showCrowns,
+  spread,
   autoRotate,
   viewCommand,
   resetSignal,
   onReady,
-  onLoading,
   onAutoRotateChange,
   onFallback,
 }: AtelierCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const engineRef = useRef<IonaGlbAtelier | null>(null);
-  const initPresetRef = useRef<GlbPreset>(activePreset);
+  const engineRef = useRef<IonaBanglesAtelier | null>(null);
+  const initRef = useRef({ preset, finish, stackSize, showCrowns, spread, autoRotate });
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     try {
-      const instance = new IonaGlbAtelier(el, initPresetRef.current, {
-        onFirstModelReady: () => onReady?.(),
-        onModelLoading: (l) => onLoading?.(l),
+      const instance = new IonaBanglesAtelier(el, initRef.current, {
+        onReady: () => onReady?.(),
         onAutoRotateChange: (r) => onAutoRotateChange?.(r),
         onFallback: () => onFallback?.(),
       });
@@ -54,16 +57,8 @@ export function AtelierCanvas({
   }, []);
 
   useEffect(() => {
-    engineRef.current?.setPreset(activePreset);
-  }, [activePreset]);
-
-  useEffect(() => {
-    engineRef.current?.setExplodeAmount(explodeAmount);
-  }, [explodeAmount]);
-
-  useEffect(() => {
-    engineRef.current?.setAutoRotate(autoRotate);
-  }, [autoRotate]);
+    engineRef.current?.updateState({ preset, finish, stackSize, showCrowns, spread, autoRotate });
+  }, [preset, finish, stackSize, showCrowns, spread, autoRotate]);
 
   useEffect(() => {
     if (viewCommand) engineRef.current?.setViewAngle(viewCommand.angle);
@@ -77,7 +72,7 @@ export function AtelierCanvas({
     <div
       ref={containerRef}
       className="h-full w-full select-none"
-      aria-label="Interactive showcase for Iona sharee, bangles and borka"
+      aria-label="Interactive showcase for Iona handcrafted glass bangles"
     />
   );
 }
