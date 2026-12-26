@@ -74,15 +74,23 @@ export function CategoryShowcase() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:px-8">
       <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="font-serif text-2xl font-semibold text-[#1F1A17] sm:text-3xl">
-            {locale === "bn" ? "ক্যাটাগরি অনুযায়ী ঘুরে দেখুন" : "Shop by Category"}
-          </h2>
-          <p className="mt-1 text-sm text-[#6F655E]">
-            {locale === "bn"
-              ? "প্রতিটি বিভাগে যত্নে নির্বাচিত ও সীমিত সংস্করণের সংগ্রহ"
-              : "Thoughtfully curated essentials across our signature collections"}
-          </p>
+        <div className="flex items-start gap-3">
+          {/* Exact landing slot for the two real 3D bangles flying from the hero on scroll */}
+          <span
+            id="iona-category-bangle-slot"
+            className="mt-0.5 inline-block size-9 shrink-0 rounded-xl sm:mt-0 sm:size-11"
+            aria-hidden="true"
+          />
+          <div>
+            <h2 className="font-serif text-2xl font-semibold text-[#1F1A17] sm:text-3xl">
+              {locale === "bn" ? "ক্যাটাগরি অনুযায়ী ঘুরে দেখুন" : "Shop by Category"}
+            </h2>
+            <p className="mt-1 text-sm text-[#6F655E]">
+              {locale === "bn"
+                ? "প্রতিটি বিভাগে যত্নে নির্বাচিত ও সীমিত সংস্করণের সংগ্রহ"
+                : "Thoughtfully curated essentials across our signature collections"}
+            </p>
+          </div>
         </div>
         <Link
           href="/products"

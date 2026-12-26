@@ -26,6 +26,7 @@ export interface BanglesAtelierState {
   showCrowns: boolean;
   spread: number;
   autoRotate: boolean;
+  looseDetached?: boolean;
 }
 
 export interface BanglesAtelierCallbacks {
@@ -507,10 +508,17 @@ export class IonaBanglesAtelier {
   private updateVisibility(): void {
     const showClassic = this.state.stackSize === "classic" || this.state.stackSize === "bridal";
     const showBridal = this.state.stackSize === "bridal";
+    const hideLoosePair = Boolean(this.state.looseDetached);
 
     for (const node of this.explodeNodes) {
       if (node.isCrown && !this.state.showCrowns) {
         node.obj.visible = false;
+        continue;
+      }
+      if (node.tier === "loose") {
+        // Hide the 2 flying bangles on the hero plinth once they launch on scroll!
+        const n = node.obj.name.toLowerCase();
+        node.obj.visible = hideLoosePair ? n.includes("loose_bangle_2") : true;
         continue;
       }
       if (node.tier === "classic") node.obj.visible = showClassic;

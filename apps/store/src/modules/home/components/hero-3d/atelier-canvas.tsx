@@ -11,6 +11,7 @@ interface AtelierCanvasProps {
   showCrowns: boolean;
   spread: number;
   autoRotate: boolean;
+  looseDetached?: boolean;
   viewCommand: { angle: ViewAngle; seq: number } | null;
   resetSignal: number;
   onReady?: () => void;
@@ -25,6 +26,7 @@ export function AtelierCanvas({
   showCrowns,
   spread,
   autoRotate,
+  looseDetached = false,
   viewCommand,
   resetSignal,
   onReady,
@@ -33,7 +35,7 @@ export function AtelierCanvas({
 }: AtelierCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<IonaBanglesAtelier | null>(null);
-  const initRef = useRef({ preset, finish, stackSize, showCrowns, spread, autoRotate });
+  const initRef = useRef({ preset, finish, stackSize, showCrowns, spread, autoRotate, looseDetached });
 
   useEffect(() => {
     const el = containerRef.current;
@@ -57,8 +59,8 @@ export function AtelierCanvas({
   }, []);
 
   useEffect(() => {
-    engineRef.current?.updateState({ preset, finish, stackSize, showCrowns, spread, autoRotate });
-  }, [preset, finish, stackSize, showCrowns, spread, autoRotate]);
+    engineRef.current?.updateState({ preset, finish, stackSize, showCrowns, spread, autoRotate, looseDetached });
+  }, [preset, finish, stackSize, showCrowns, spread, autoRotate, looseDetached]);
 
   useEffect(() => {
     if (viewCommand) engineRef.current?.setViewAngle(viewCommand.angle);

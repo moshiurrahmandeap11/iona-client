@@ -23,11 +23,28 @@ const AtelierCanvas = dynamic(
   { ssr: false },
 );
 
-export function HeroSection() {
+interface HeroSectionProps {
+  activePresetId?: string;
+  finish?: FinishMode;
+  looseDetached?: boolean;
+  onPresetChange?: (preset: BanglePreset) => void;
+  onFinishChange?: (finish: FinishMode) => void;
+}
+
+export function HeroSection({
+  activePresetId: controlledPresetId,
+  finish: controlledFinish,
+  looseDetached = false,
+  onPresetChange,
+  onFinishChange,
+}: HeroSectionProps = {}) {
   const { locale } = useLocale();
 
-  const [activePresetId, setActivePresetId] = useState<string>("bangles-plum");
-  const [finish, setFinish] = useState<FinishMode>("glass");
+  const [localPresetId, setLocalPresetId] = useState<string>("bangles-plum");
+  const [localFinish, setLocalFinish] = useState<FinishMode>("glass");
+  const activePresetId = controlledPresetId ?? localPresetId;
+  const finish = controlledFinish ?? localFinish;
+
   const [stackSize, setStackSize] = useState<StackSize>("bridal");
   const [showCrowns, setShowCrowns] = useState(true);
   const [spread, setSpread] = useState(0);
@@ -45,9 +62,16 @@ export function HeroSection() {
   const isSpread = spread > 0.35;
 
   const handleSelectPreset = (preset: BanglePreset) => {
-    setActivePresetId(preset.id);
-    setFinish(preset.defaultFinish);
+    setLocalPresetId(preset.id);
+    setLocalFinish(preset.defaultFinish);
     setShowCrowns(preset.defaultPearls);
+    onPresetChange?.(preset);
+    onFinishChange?.(preset.defaultFinish);
+  };
+
+  const handleFinishChange = (nextFinish: FinishMode) => {
+    setLocalFinish(nextFinish);
+    onFinishChange?.(nextFinish);
   };
 
   const handleToggleSpread = () => {
@@ -59,7 +83,10 @@ export function HeroSection() {
   };
 
   return (
-    <section className="relative w-full overflow-hidden border-b border-[#E7E0D6] bg-gradient-to-br from-[#FAF8F5] via-[#F4EEE5] to-[#EAE0D0]">
+    <section
+      id="iona-hero-stage"
+      className="relative z-10 w-full overflow-hidden border-b border-[#E7E0D6] bg-gradient-to-br from-[#FAF8F5] via-[#F4EEE5] to-[#EAE0D0]"
+    >
       <div
         className="pointer-events-none absolute -top-24 right-[10%] h-96 w-96 rounded-full bg-[#B68D40]/14 blur-3xl"
         aria-hidden="true"
@@ -80,6 +107,7 @@ export function HeroSection() {
               showCrowns={showCrowns}
               spread={spread}
               autoRotate={autoRotate}
+              looseDetached={looseDetached}
               viewCommand={viewCommand}
               resetSignal={resetSignal}
               onReady={() => setReady(true)}
@@ -195,7 +223,7 @@ export function HeroSection() {
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => setFinish(m.id)}
+                        onClick={() => handleFinishChange(m.id)}
                         className={cn(
                           "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
                           finish === m.id
