@@ -38,6 +38,16 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
     image: "/images/cat-churi.jpg",
   },
   {
+    key: "sharee",
+    matchKeywords: ["sharee", "saree", "শাড়ি", "jamdani", "katan"],
+    fallbackSlug: "sharee",
+    titleBn: "শাড়ি কালেকশন",
+    titleEn: "Sharee Collection",
+    descBn: "জামদানি, কাতান, মসলিন ও টিস্যু শাড়ির অভিজাত সম্ভার",
+    descEn: "Jamdani, Katan, Muslin & tissue silk drapes",
+    image: "/images/cat-sharee.jpg",
+  },
+  {
     key: "craft",
     matchKeywords: ["craft", "hand", "ক্রাফট", "কারুশিল্প"],
     fallbackSlug: "craft",
@@ -83,7 +93,7 @@ export function CategoryShowcase() {
         </Link>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-3 lg:gap-6">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
         {SHOWCASE_ITEMS.map((item) => (
           <Link
             key={item.key}
