@@ -50,6 +50,7 @@ export interface BrandLogoProps {
   size?: "sm" | "default" | "lg";
   markVisible?: boolean;
   isDockTarget?: boolean;
+  emblemId?: string;
   className?: string;
 }
 
@@ -69,6 +70,7 @@ export function BrandLogo({
   size = "default",
   markVisible = true,
   isDockTarget = false,
+  emblemId,
   className,
 }: BrandLogoProps) {
   const dim = SIZES[size];
@@ -76,10 +78,11 @@ export function BrandLogo({
   return (
     <span className={cn("inline-flex items-center gap-2 select-none", className)}>
       <span
+        id={emblemId}
         {...(isDockTarget ? { [BANGLE_DOCK_ATTR]: "true" } : {})}
         aria-hidden="true"
         className={cn(
-          "relative inline-block shrink-0",
+          "relative inline-block shrink-0 transition-opacity duration-300",
           dim.emblem,
           markVisible ? "opacity-100" : "opacity-0",
         )}

@@ -256,15 +256,18 @@ export class BangleScrollScene {
 
     const heroEl = document.getElementById("iona-hero-stage");
     const slotEl = document.getElementById("iona-category-bangle-slot");
+    const footerSlotEl = document.getElementById("iona-footer-logo-slot");
 
     if (!heroEl || !slotEl) {
       this.pairGroup.visible = false;
+      if (footerSlotEl) footerSlotEl.style.opacity = "";
       this.rafId = requestAnimationFrame(this.tick);
       return;
     }
 
     const heroRect = heroEl.getBoundingClientRect();
     const slotRect = slotEl.getBoundingClientRect();
+    const footerRect = footerSlotEl ? footerSlotEl.getBoundingClientRect() : null;
     const isDesktop = this.width >= 768;
 
     // Origin on the hero bangle stack's lower-right loose pair in live viewport coordinates
@@ -272,18 +275,22 @@ export class BangleScrollScene {
     const originPxY = isDesktop ? heroRect.top + heroRect.height * 0.72 : heroRect.top + heroRect.height * 0.28;
     const originSizePx = isDesktop ? 150 : 96;
 
-    // Exact target center inside the red-marked slot left of "Shop by Category"
+    // Act 1 target: exact center inside the slot left of "Shop by Category"
     const slotPxX = slotRect.left + slotRect.width * 0.5;
     const slotPxY = slotRect.top + slotRect.height * 0.5;
     const slotSizePx = Math.max(slotRect.width * 1.18, isDesktop ? 50 : 40);
 
-    // Watermark center (gracefully framing right-center behind Featured Products / Trust / Artisan Story)
+    // Act 2: background watermark center drifting gently behind mid-page sections
     const wmPxX = isDesktop ? this.width * 0.56 : this.width * 0.52;
     const wmPxY = this.height * 0.52;
     const wmSizePx = Math.min(this.width, this.height) * (isDesktop ? 0.78 : 0.88);
 
+    // Act 3 target: exact center of the Footer IONA logo emblem!
+    const fPxX = footerRect ? footerRect.left + footerRect.width * 0.5 : slotPxX;
+    const fPxY = footerRect ? footerRect.top + footerRect.height * 0.5 : this.height * 0.8;
+    const fSizePx = footerRect ? Math.max(footerRect.width * 1.08, 44) : 44;
+
     // Scroll timeline driven by live DOM geometry:
-    // Phase 1 (flight Hero → Category slot): scrollY 24 → when slot reaches 62% of viewport height
     const heroScroll = Math.max(0, this.smoothScroll);
     const flightEndScroll = Math.max(
       260,
@@ -291,10 +298,22 @@ export class BangleScrollScene {
     );
     const p1 = THREE.MathUtils.clamp((heroScroll - 24) / Math.max(flightEndScroll - 24, 180), 0, 1);
 
-    // Phase 2 (docked in Category slot → majestic full-page 3D watermark):
-    // Begins right after slot crosses ~26% from top of viewport!
+    // Act 2 (Category slot → 3D background watermark)
     const p2StartTop = this.height * 0.26;
     const p2 = THREE.MathUtils.clamp((p2StartTop - slotRect.top) / (this.height * 0.42), 0, 1);
+
+    // Act 3 (3D background watermark → Footer IONA logo!)
+    // Begins right as footer logo enters bottom of viewport, finishes cleanly before page end
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - this.height);
+    const footerTrigger = this.height * 0.96;
+    const footerLanded = this.height * 0.68;
+    let p3 = 0;
+    if (footerRect) {
+      const geoP3 = THREE.MathUtils.clamp((footerTrigger - footerRect.top) / Math.max(footerTrigger - footerLanded, 120), 0, 1);
+      // Guarantee 100% locked docking when scrolled to the bottom even on very tall screens
+      const bottomBoost = THREE.MathUtils.clamp((this.smoothScroll - (maxScroll - 140)) / 140, 0, 1);
+      p3 = Math.max(geoP3, bottomBoost);
+    }
 
     // Notify hero engine to hide its matching loose resting bangles once p1 launches!
     const shouldDetach = p1 > 0.03;
@@ -305,14 +324,22 @@ export class BangleScrollScene {
 
     if (p1 <= 0.005) {
       this.pairGroup.visible = false;
+      if (footerSlotEl) footerSlotEl.style.opacity = "";
       this.rafId = requestAnimationFrame(this.tick);
       return;
     }
 
     this.pairGroup.visible = true;
 
-    // Switch z-index: front (`z-30`) while flying & docking in slot, back (`z-0`) while watermark!
-    const nextLayer: "front" | "back" = p2 > 0.14 ? "back" : "front";
+    // Cross-fade static 2D footer logo ONLY when the real 3D bangles arrive on top of it (zero double logo!)
+    if (footerSlotEl) {
+      const staticAlpha = 1 - THREE.MathUtils.clamp((p3 - 0.58) / 0.32, 0, 1);
+      footerSlotEl.style.opacity = p3 > 0.58 ? staticAlpha.toFixed(3) : "";
+    }
+
+    // Layer switching: front (`z-30`) during Act 1 flight/dock & Act 3 footer landing; back (`z-0`) during Act 2 watermark!
+    const isWatermark = p2 > 0.14 && p3 < 0.18;
+    const nextLayer: "front" | "back" = isWatermark ? "back" : "front";
     if (nextLayer !== this.targetZLayer) {
       this.targetZLayer = nextLayer;
       this.container.style.zIndex = nextLayer === "back" ? "0" : "30";
@@ -320,12 +347,14 @@ export class BangleScrollScene {
 
     const e1 = easeInOutCubic(p1);
     const e2 = easeOutCubic(p2);
+    const e3 = easeInOutCubic(p3);
 
     const pStart = this.pxToWorld(originPxX, originPxY);
     const pSlot = this.pxToWorld(slotPxX, slotPxY);
     const pWm = this.pxToWorld(wmPxX, wmPxY);
+    const pFoot = this.pxToWorld(fPxX, fPxY);
 
-    // Phase 1 curved 3D Bezier flight arc (sweeps subtly left-outward so it dances dramatically across screen!)
+    // Act 1 curved Bezier arc (Hero -> Shop by Category slot)
     const midCtrl = new THREE.Vector2(
       THREE.MathUtils.lerp(pStart.x, pSlot.x, 0.45) - (isDesktop ? 0.9 : 0.35),
       THREE.MathUtils.lerp(pStart.y, pSlot.y, 0.45) + 0.35,
@@ -335,35 +364,48 @@ export class BangleScrollScene {
     const flightY = inv * inv * pStart.y + 2 * inv * e1 * midCtrl.y + e1 * e1 * pSlot.y;
     const flightZ = Math.sin(e1 * Math.PI) * 1.65;
 
-    // Blend Phase 1 (Flight→Slot) smoothly into Phase 2 (Slot→Background Watermark)
+    // Act 1 -> Act 2 (Category slot -> drifting background watermark)
     const wmDriftY = Math.sin(this.smoothScroll * 0.0022) * 0.35;
     const wmDriftX = Math.cos(this.smoothScroll * 0.0018) * 0.25;
-    const posX = THREE.MathUtils.lerp(flightX, pWm.x + wmDriftX, e2);
-    const posY = THREE.MathUtils.lerp(flightY, pWm.y + wmDriftY, e2);
-    const posZ = THREE.MathUtils.lerp(flightZ, -0.6, e2);
+    const wPosX = THREE.MathUtils.lerp(flightX, pWm.x + wmDriftX, e2);
+    const wPosY = THREE.MathUtils.lerp(flightY, pWm.y + wmDriftY, e2);
+    const wPosZ = THREE.MathUtils.lerp(flightZ, -0.6, e2);
+
+    // Act 2 -> Act 3 (Watermark -> smooth sweeping swoop into exact Footer IONA logo!)
+    const posX = THREE.MathUtils.lerp(wPosX, pFoot.x, e3);
+    const posY = THREE.MathUtils.lerp(wPosY, pFoot.y, e3);
+    const posZ = THREE.MathUtils.lerp(wPosZ, 0.0, e3) + Math.sin(e3 * Math.PI) * 0.95;
 
     const pxDiam1 = THREE.MathUtils.lerp(originSizePx, slotSizePx, e1);
-    const pxDiam = THREE.MathUtils.lerp(pxDiam1, wmSizePx, e2);
+    const pxDiam2 = THREE.MathUtils.lerp(pxDiam1, wmSizePx, e2);
+    const pxDiam = THREE.MathUtils.lerp(pxDiam2, fSizePx, e3);
     const scale = pxDiam * this.worldPerPx;
 
     this.pairGroup.position.set(posX, posY, posZ);
     this.pairGroup.scale.setScalar(scale);
 
-    // True dynamic 3D tumbling during flight, calm badge poise in slot, majestic slow parallax spin as watermark!
+    // Dynamic 3D rotation: tumbling flight -> calm badge -> slow watermark spin -> poised upright footer logo!
     const flightSpinY = Math.sin(e1 * Math.PI) * Math.PI * 1.45;
     const flightSpinX = Math.sin(e1 * Math.PI) * 0.65;
     const dockBreathing = Math.sin(this.elapsed * 1.35) * 0.08 * (1 - e2);
     const wmSpinY = this.smoothScroll * 0.0016 + this.elapsed * 0.12;
     const wmSpinX = 0.22 + Math.sin(this.smoothScroll * 0.0012) * 0.18;
 
+    const rotX12 = THREE.MathUtils.lerp(flightSpinX + dockBreathing * 0.5, wmSpinX, e2);
+    const rotY12 = THREE.MathUtils.lerp(flightSpinY + Math.sin(this.elapsed * 0.9) * 0.12, wmSpinY, e2);
+    const rotZ12 = THREE.MathUtils.lerp(Math.sin(e1 * Math.PI) * -0.45, -0.18 + this.smoothScroll * 0.0004, e2);
+
+    // Footer emblem pose: serene interlocked subtle shimmer!
+    const footBreathingX = Math.sin(this.elapsed * 1.0) * 0.06;
+    const footBreathingY = Math.cos(this.elapsed * 0.85) * 0.12;
     this.pairGroup.rotation.set(
-      THREE.MathUtils.lerp(flightSpinX + dockBreathing * 0.5, wmSpinX, e2),
-      THREE.MathUtils.lerp(flightSpinY + Math.sin(this.elapsed * 0.9) * 0.12, wmSpinY, e2),
-      THREE.MathUtils.lerp(Math.sin(e1 * Math.PI) * -0.45, -0.18 + this.smoothScroll * 0.0004, e2),
+      THREE.MathUtils.lerp(rotX12, footBreathingX, e3),
+      THREE.MathUtils.lerp(rotY12, footBreathingY, e3),
+      THREE.MathUtils.lerp(rotZ12, 0.0, e3),
     );
 
-    // Subtle relative counter-drift between the two bangles so they truly feel like TWO separate 3D pieces!
-    const sep = Math.sin(e1 * Math.PI) * 0.22 + e2 * 0.18;
+    // Subtle relative counter-drift during flight/watermark; interlock tightly in Footer logo!
+    const sep = (Math.sin(e1 * Math.PI) * 0.22 + e2 * 0.18) * (1 - e3);
     this.primaryBangle.position.set(-0.14 - sep * 0.5, 0.02 + sep * 0.28, 0.05 + sep * 0.22);
     this.goldBangle.position.set(0.16 + sep * 0.5, -0.05 - sep * 0.22, -0.06 - sep * 0.18);
 
@@ -373,10 +415,12 @@ export class BangleScrollScene {
     this.tmpSheen.copy(this.tmpPrimary).lerp(new THREE.Color("#FFFFFF"), 0.22);
 
     const fadeIn = THREE.MathUtils.clamp(p1 * 6.5, 0, 1);
-    const baseOpacity = this.finish === "glass" ? 0.90 : 1.0;
+    const baseOpacity = this.finish === "glass" ? 0.92 : 1.0;
     const wmOpacity = 0.14;
-    const targetPrimaryOpacity = fadeIn * THREE.MathUtils.lerp(baseOpacity, wmOpacity, e2);
-    const targetGoldOpacity = fadeIn * THREE.MathUtils.lerp(1.0, 0.17, e2);
+    const op12 = THREE.MathUtils.lerp(baseOpacity, wmOpacity, e2);
+    const gOp12 = THREE.MathUtils.lerp(1.0, 0.17, e2);
+    const targetPrimaryOpacity = fadeIn * THREE.MathUtils.lerp(op12, baseOpacity, e3);
+    const targetGoldOpacity = fadeIn * THREE.MathUtils.lerp(gOp12, 1.0, e3);
 
     this.primaryMat.color.lerp(this.tmpPrimary, lerp);
     this.primaryMat.opacity = THREE.MathUtils.lerp(this.primaryMat.opacity, targetPrimaryOpacity, lerp);
@@ -407,6 +451,8 @@ export class BangleScrollScene {
 
   public dispose(): void {
     this.disposed = true;
+    const footerSlotEl = document.getElementById("iona-footer-logo-slot");
+    if (footerSlotEl) footerSlotEl.style.opacity = "";
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener("scroll", this.handleScroll);
     window.removeEventListener("resize", this.handleResize);

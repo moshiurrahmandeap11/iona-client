@@ -14,13 +14,13 @@ export function StoreFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-16 border-t border-[#E7E0D6] bg-[#F4EFE8] pb-20 lg:pb-0">
+    <footer className="relative mt-16 border-t border-[#E7E0D6] bg-[#F4EFE8] pb-20 lg:pb-0">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand & Netrokona Origin */}
           <div className="space-y-4">
             <Link href="/" className="inline-block" aria-label="Iona Home">
-              <BrandLogo locale={locale} showSublabel size="lg" />
+              <BrandLogo locale={locale} showSublabel size="lg" emblemId="iona-footer-logo-slot" />
             </Link>
             <p className="text-sm leading-relaxed text-[#6F655E]">
               {locale === "bn"
