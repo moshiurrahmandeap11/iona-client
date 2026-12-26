@@ -1,24 +1,30 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { GlbPreset } from "./atelier-looks";
+import type { GlbPreset, ViewAngle } from "./atelier-looks";
 import { IonaGlbAtelier } from "./iona-glb-atelier";
 
 interface AtelierCanvasProps {
   activePreset: GlbPreset;
-  exploded: boolean;
+  explodeAmount: number;
+  autoRotate: boolean;
+  viewCommand: { angle: ViewAngle; seq: number } | null;
   resetSignal: number;
   onReady?: () => void;
   onLoading?: (loading: boolean) => void;
+  onAutoRotateChange?: (rotating: boolean) => void;
   onFallback?: () => void;
 }
 
 export function AtelierCanvas({
   activePreset,
-  exploded,
+  explodeAmount,
+  autoRotate,
+  viewCommand,
   resetSignal,
   onReady,
   onLoading,
+  onAutoRotateChange,
   onFallback,
 }: AtelierCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -32,6 +38,7 @@ export function AtelierCanvas({
       const instance = new IonaGlbAtelier(el, initPresetRef.current, {
         onFirstModelReady: () => onReady?.(),
         onModelLoading: (l) => onLoading?.(l),
+        onAutoRotateChange: (r) => onAutoRotateChange?.(r),
         onFallback: () => onFallback?.(),
       });
       engineRef.current = instance;
@@ -51,8 +58,16 @@ export function AtelierCanvas({
   }, [activePreset]);
 
   useEffect(() => {
-    engineRef.current?.setExploded(exploded);
-  }, [exploded]);
+    engineRef.current?.setExplodeAmount(explodeAmount);
+  }, [explodeAmount]);
+
+  useEffect(() => {
+    engineRef.current?.setAutoRotate(autoRotate);
+  }, [autoRotate]);
+
+  useEffect(() => {
+    if (viewCommand) engineRef.current?.setViewAngle(viewCommand.angle);
+  }, [viewCommand]);
 
   useEffect(() => {
     if (resetSignal > 0) engineRef.current?.resetView();
@@ -62,7 +77,7 @@ export function AtelierCanvas({
     <div
       ref={containerRef}
       className="h-full w-full select-none"
-      aria-label="Interactive 3D GLB model viewer for Sharee, Bangles and Borka"
+      aria-label="Interactive showcase for Iona sharee, bangles and borka"
     />
   );
 }

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { GLB_CATEGORIES, type GlbCategory, type GlbPreset } from "./atelier-looks";
+import { GLB_CATEGORIES, type GlbCategory, type GlbPreset, type ViewAngle } from "./atelier-looks";
 
 interface ExplodeNode {
   obj: THREE.Object3D;
@@ -9,6 +9,7 @@ interface ExplodeNode {
   explodeOffset: THREE.Vector3;
   baseRot: THREE.Euler;
   explodeRot: THREE.Euler;
+  isHuman: boolean;
 }
 
 interface LoadedModel {
@@ -27,6 +28,7 @@ interface LoadedModel {
 export interface GlbAtelierCallbacks {
   onFirstModelReady?: () => void;
   onModelLoading?: (loading: boolean) => void;
+  onAutoRotateChange?: (rotating: boolean) => void;
   onFallback?: () => void;
 }
 
@@ -47,16 +49,16 @@ function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
     m.position.set(pos[0], pos[1], pos[2]);
-    m.lookAt(0, 0.8, 0);
+    m.lookAt(0, 0.85, 0);
     envScene.add(m);
   };
 
   addPanel("#FFF8EE", 1.9, [14, 10], [0, 7, 2]);
   addPanel("#FFF2D8", 2.8, [7, 9], [8, 3, 6]);
-  addPanel("#EFE6DA", 1.2, [7, 9], [-8, 2, 5]);
+  addPanel("#EFE6DA", 1.25, [7, 9], [-8, 2, 5]);
   addPanel("#CBB493", 0.9, [16, 16], [0, -5, 0]);
-  addPanel("#FFFFFF", 4.2, [1.5, 8], [5.5, 4.5, 7.5]);
-  addPanel("#FFE8BC", 3.2, [1.3, 7], [-5.2, 1.0, 6.5]);
+  addPanel("#FFFFFF", 4.1, [1.6, 8], [5.5, 4.5, 7.5]);
+  addPanel("#FFE8BC", 3.1, [1.4, 7], [-5.2, 1.2, 6.5]);
 
   const rt = pmrem.fromScene(envScene, 0.03);
   envScene.traverse((o) => {
@@ -76,9 +78,9 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   c.height = size;
   const ctx = c.getContext("2d");
   if (ctx) {
-    const g = ctx.createRadialGradient(size / 2, size / 2, 8, size / 2, size / 2, size / 2);
-    g.addColorStop(0, "rgba(42, 24, 28, 0.28)");
-    g.addColorStop(0.5, "rgba(68, 44, 34, 0.12)");
+    const g = ctx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size / 2);
+    g.addColorStop(0, "rgba(42, 24, 28, 0.24)");
+    g.addColorStop(0.55, "rgba(68, 44, 34, 0.10)");
     g.addColorStop(1, "rgba(250, 248, 245, 0.0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
@@ -87,7 +89,9 @@ function createContactShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Computes custom 3D explode offsets per named node inside each Python-generated .glb file.
+ * Computes custom 3D explode / abstract offsets per node.
+ * For Sharee & Borka: EVERY `human_*` node slides gracefully LEFT together as one woman figure,
+ * while ALL garment layers separate & float cleanly RIGHT beside her like an atelier display.
  */
 function buildExplodeMap(category: GlbCategory, root: THREE.Group): ExplodeNode[] {
   const nodes: ExplodeNode[] = [];
@@ -101,14 +105,13 @@ function buildExplodeMap(category: GlbCategory, root: THREE.Group): ExplodeNode[
     const baseRot = obj.rotation.clone();
     const offset = new THREE.Vector3(0, 0, 0);
     const eRot = new THREE.Euler(0, 0, 0);
+    const isHuman = n.startsWith("human_");
 
     if (category === "bangles") {
       if (n.includes("cone")) {
-        // Keep walnut display cone anchored solidly on the marble plinth
         offset.set(0, 0, 0);
       } else if (n.includes("glass_ring") || n.includes("accent_ring") || n.includes("brass_spacer")) {
         const i = bangleIdx++;
-        // Lift the entire exploded ring spiral cleanly above the plinth so zero bottom clipping
         const spread = (i - 8) * 0.055 + 0.34;
         const ang = i * 0.72;
         offset.set(Math.cos(ang) * 0.24, spread, Math.sin(ang) * 0.24);
@@ -120,50 +123,52 @@ function buildExplodeMap(category: GlbCategory, root: THREE.Group): ExplodeNode[
         eRot.set(0.12, 0.28, -0.08);
       }
     } else if (category === "sharee") {
-      if (n.includes("pallu_zari_0")) {
-        offset.set(-0.06, 0.21, 0.28);
+      if (isHuman) {
+        // Whole woman slides smoothly LEFT & turns subtly toward the floating outfit layers
+        offset.set(-0.62, 0.0, -0.08);
+      } else if (n.includes("pallu_zari_0")) {
+        offset.set(0.56, 0.24, 0.20);
       } else if (n.includes("pallu_zari_1")) {
-        offset.set(0.06, 0.22, 0.29);
+        offset.set(0.68, 0.26, 0.22);
       } else if (n.includes("pallu")) {
-        offset.set(0.02, 0.18, 0.22);
-        eRot.set(0.03, 0.06, -0.02);
-      } else if (n.includes("hem_zari_waist")) {
-        offset.set(0, 0.06, 0.14);
-      } else if (n.includes("hem_zari")) {
-        offset.set(0, -0.06, 0.14);
-      } else if (n.includes("skirt")) {
-        offset.set(0, -0.03, 0.04);
+        offset.set(0.62, 0.20, 0.16);
+        eRot.set(0.03, -0.10, -0.02);
+      } else if (n.includes("blouse_sleeve_l")) {
+        offset.set(0.28, 0.12, 0.08);
+      } else if (n.includes("blouse_sleeve_r")) {
+        offset.set(0.46, 0.12, 0.08);
       } else if (n.includes("blouse")) {
-        offset.set(0, 0.10, 0.06);
-      } else if (n.includes("base_bangle")) {
-        offset.set(0.30, 0.14, 0.22);
-      } else if (n.includes("finial") || n.includes("neck_ring")) {
-        offset.set(0, 0.18, 0);
-      } else if (n.includes("stand_base") || n.includes("stand_pole")) {
-        offset.set(0, -0.06, -0.04);
+        offset.set(0.36, 0.12, 0.08);
+      } else if (n.includes("hem_zari_waist")) {
+        offset.set(0.38, 0.06, 0.12);
+      } else if (n.includes("hem_zari")) {
+        offset.set(0.40, -0.04, 0.10);
+      } else if (n.includes("skirt")) {
+        offset.set(0.40, -0.02, 0.02);
       }
     } else if (category === "borka") {
-      if (n.includes("hijab")) {
-        offset.set(0, 0.20, 0.14);
+      if (isHuman) {
+        // Whole woman slides smoothly LEFT together while abaya, hijab & sleeves float RIGHT
+        offset.set(-0.62, 0.0, -0.08);
+      } else if (n.includes("hijab_wrap")) {
+        offset.set(0.42, 0.18, 0.08);
+      } else if (n.includes("hijab_cowl")) {
+        offset.set(0.44, 0.14, 0.16);
       } else if (n.includes("front_trim") || n.includes("buttons")) {
-        offset.set(0, 0.03, 0.42);
+        offset.set(0.44, 0.02, 0.34);
       } else if (n.includes("sleeve_l") || n.includes("cuff_trim_l")) {
-        offset.set(-0.32, 0.06, 0.12);
-        eRot.set(0, 0, 0.11);
+        offset.set(0.18, 0.04, 0.10);
+        eRot.set(0, 0, 0.08);
       } else if (n.includes("sleeve_r") || n.includes("cuff_trim_r")) {
-        offset.set(0.32, 0.06, 0.12);
-        eRot.set(0, 0, -0.11);
+        offset.set(0.68, 0.04, 0.10);
+        eRot.set(0, 0, -0.08);
       } else if (n.includes("body")) {
-        offset.set(0, -0.02, 0.0);
-      } else if (n.includes("finial") || n.includes("neck_ring")) {
-        offset.set(0, 0.24, 0);
-      } else if (n.includes("stand_base") || n.includes("stand_pole")) {
-        offset.set(0, -0.06, -0.04);
+        offset.set(0.42, -0.02, 0.0);
       }
     }
 
-    if (offset.lengthSq() > 0.0001 || eRot.x !== 0 || eRot.y !== 0 || eRot.z !== 0) {
-      nodes.push({ obj, basePos, explodeOffset: offset, baseRot, explodeRot: eRot });
+    if (isHuman || offset.lengthSq() > 0.0001 || eRot.x !== 0 || eRot.y !== 0 || eRot.z !== 0) {
+      nodes.push({ obj, basePos, explodeOffset: offset, baseRot, explodeRot: eRot, isHuman });
     }
   });
 
@@ -182,8 +187,9 @@ function classifyMaterials(category: GlbCategory, root: THREE.Group): LoadedMode
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const n = (obj.name || "").toLowerCase();
+    // Never overwrite skin, hair, eyes, lips, inner slip, or footwear during color swaps
+    if (n.startsWith("human_")) return;
 
-    // Clone material per mesh group so live color/roughness morphing never fights shared refs
     const srcMat = obj.material as THREE.MeshStandardMaterial;
     if (!srcMat) return;
     const m = srcMat.clone();
@@ -205,7 +211,7 @@ function classifyMaterials(category: GlbCategory, root: THREE.Group): LoadedMode
         mats.primary.push(m);
       } else if (n.includes("sharee_blouse")) {
         mats.secondary.push(m);
-      } else if (n.includes("zari") || n.includes("base_bangle")) {
+      } else if (n.includes("zari")) {
         mats.accent.push(m);
       }
     } else if (category === "borka") {
@@ -236,6 +242,7 @@ export class IonaGlbAtelier {
   private readonly stageGroup = new THREE.Group();
   private readonly shadowMesh: THREE.Mesh;
   private readonly shadowTex: THREE.CanvasTexture;
+  private readonly plinthMesh: THREE.Mesh;
   private readonly dustPoints: THREE.Points;
 
   private readonly loadedModels = new Map<GlbCategory, LoadedModel>();
@@ -245,6 +252,8 @@ export class IonaGlbAtelier {
   private currentExplode = 0;
   private switchSpin = 0;
   private isCompact = false;
+  private cameraTweenTarget: { pos: THREE.Vector3; lookAt: THREE.Vector3 } | null = null;
+  private baseStageX = 0.65;
 
   private rafId: number | null = null;
   private lastTime = 0;
@@ -284,7 +293,7 @@ export class IonaGlbAtelier {
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.toneMappingExposure = 1.03;
     this.renderer.domElement.style.display = "block";
     this.renderer.domElement.style.width = "100%";
     this.renderer.domElement.style.height = "100%";
@@ -296,23 +305,27 @@ export class IonaGlbAtelier {
     this.scene.environment = this.envTexture;
 
     this.camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 40);
-    this.camera.position.set(0.35, 1.44, this.isCompact ? 5.0 : 4.55);
+    this.camera.position.set(0.32, 1.42, this.isCompact ? 5.15 : 4.55);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
-    this.controls.minDistance = 1.8;
-    this.controls.maxDistance = 6.2;
-    this.controls.minPolarAngle = 0.25;
+    this.controls.minDistance = 1.6;
+    this.controls.maxDistance = 6.8;
+    this.controls.minPolarAngle = 0.22;
     this.controls.maxPolarAngle = Math.PI * 0.56;
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.9;
-    this.controls.target.set(0, 0.88, 0);
+    this.controls.autoRotateSpeed = 0.72;
+    this.controls.target.set(0.30, 0.88, 0);
     this.controls.update();
 
     this.controls.addEventListener("start", () => {
-      this.controls.autoRotate = false;
+      this.cameraTweenTarget = null;
+      if (this.controls.autoRotate) {
+        this.controls.autoRotate = false;
+        this.callbacks.onAutoRotateChange?.(false);
+      }
       this.renderer.domElement.style.cursor = "grabbing";
     });
     this.controls.addEventListener("end", () => {
@@ -320,27 +333,27 @@ export class IonaGlbAtelier {
     });
 
     // Boutique studio lighting
-    this.scene.add(new THREE.HemisphereLight("#FFF9F0", "#D6C3A8", 0.95));
+    this.scene.add(new THREE.HemisphereLight("#FFF9F0", "#D6C3A8", 1.0));
     const key = new THREE.DirectionalLight("#FFF2DE", 2.05);
     key.position.set(4.5, 6.2, 5.5);
     this.scene.add(key);
-    const fill = new THREE.DirectionalLight("#EFE4E7", 0.85);
-    fill.position.set(-4.5, 2.0, 3.8);
+    const fill = new THREE.DirectionalLight("#EFE4E7", 0.90);
+    fill.position.set(-4.5, 2.2, 3.8);
     this.scene.add(fill);
-    const rim = new THREE.DirectionalLight("#E2BE72", 1.35);
+    const rim = new THREE.DirectionalLight("#E2BE72", 1.3);
     rim.position.set(-1.5, 4.0, -5.0);
     this.scene.add(rim);
 
-    // Subtle soft marble-linen contact plinth + radial shadow
-    const plinthGeo = new THREE.CylinderGeometry(0.95, 1.0, 0.04, 64);
+    // Subtle soft marble-linen contact plinth (expands horizontally when woman slides aside!)
+    const plinthGeo = new THREE.CylinderGeometry(1.02, 1.08, 0.036, 64);
     const plinthMat = new THREE.MeshStandardMaterial({
       color: "#F3EDE4",
-      roughness: 0.72,
-      metalness: 0.05,
+      roughness: 0.74,
+      metalness: 0.04,
     });
-    const plinth = new THREE.Mesh(plinthGeo, plinthMat);
-    plinth.position.set(0, -0.02, 0);
-    this.stageGroup.add(plinth);
+    this.plinthMesh = new THREE.Mesh(plinthGeo, plinthMat);
+    this.plinthMesh.position.set(0, -0.018, 0);
+    this.stageGroup.add(this.plinthMesh);
 
     this.shadowTex = createContactShadowTexture();
     const sMat = new THREE.MeshBasicMaterial({
@@ -349,7 +362,7 @@ export class IonaGlbAtelier {
       depthWrite: false,
       opacity: 0.85,
     });
-    this.shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), sMat);
+    this.shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), sMat);
     this.shadowMesh.rotation.x = -Math.PI / 2;
     this.shadowMesh.position.set(0, 0.002, 0);
     this.stageGroup.add(this.shadowMesh);
@@ -360,7 +373,7 @@ export class IonaGlbAtelier {
     this.updateStageOffset(width);
     this.scene.add(this.stageGroup);
 
-    // Load initial .glb model immediately, then background-preload the other 2
+    // Load active .glb immediately, preload remaining 2 in background
     void this.ensureModelLoaded(initialPreset.category).then((model) => {
       if (!model || this.disposed) return;
       this.applyPresetMaterials(model, initialPreset, true);
@@ -403,7 +416,7 @@ export class IonaGlbAtelier {
       return seed / 4294967296;
     };
     for (let i = 0; i < count; i += 1) {
-      pos[i * 3] = (rand() - 0.5) * 3.2;
+      pos[i * 3] = (rand() - 0.5) * 3.4;
       pos[i * 3 + 1] = rand() * 2.1;
       pos[i * 3 + 2] = (rand() - 0.5) * 2.6;
     }
@@ -415,7 +428,7 @@ export class IonaGlbAtelier {
         color: "#C8A04E",
         size: 0.022,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.42,
         depthWrite: false,
       }),
     );
@@ -424,16 +437,16 @@ export class IonaGlbAtelier {
   private updateStageOffset(width: number): void {
     this.isCompact = width < 768;
     if (width >= 1024) {
-      // Shift 3D pedestal neatly right-of-center to balance full-width left typography
-      this.stageGroup.position.set(0.68, 0, 0);
+      this.baseStageX = 0.68;
       this.controls.target.set(0.32, 0.88, 0);
     } else if (width >= 640) {
-      this.stageGroup.position.set(0.42, 0, 0);
+      this.baseStageX = 0.42;
       this.controls.target.set(0.18, 0.88, 0);
     } else {
-      this.stageGroup.position.set(0, 0.15, 0);
+      this.baseStageX = 0.0;
       this.controls.target.set(0, 0.88, 0);
     }
+    this.stageGroup.position.set(this.baseStageX, this.isCompact ? 0.10 : 0, 0);
     this.controls.update();
   }
 
@@ -452,8 +465,7 @@ export class IonaGlbAtelier {
 
       const root = gltf.scene;
       root.visible = category === this.activeCategory;
-      const scale = category === "bangles" ? 0.80 : 1.0;
-      root.scale.setScalar(scale);
+      root.scale.setScalar(category === "bangles" ? 0.80 : 1.0);
 
       const materials = classifyMaterials(category, root);
       const explodeNodes = buildExplodeMap(category, root);
@@ -483,7 +495,6 @@ export class IonaGlbAtelier {
 
     if (catChanged) {
       this.switchSpin = 1.0;
-      this.controls.autoRotate = true;
       this.loadedModels.forEach((m, cat) => {
         m.root.visible = cat === preset.category;
       });
@@ -498,14 +509,57 @@ export class IonaGlbAtelier {
     }
   }
 
-  public setExploded(exploded: boolean): void {
-    this.targetExplode = exploded ? 1 : 0;
+  public setExplodeAmount(amount: number): void {
+    const prev = this.targetExplode;
+    this.targetExplode = THREE.MathUtils.clamp(amount, 0, 1);
+    if (prev <= 0.2 && this.targetExplode > 0.25) {
+      // Smoothly face front whenever separating layers so woman (left) + outfit (right) frame cleanly!
+      this.setViewAngle("front");
+    }
+  }
+
+  public setAutoRotate(enabled: boolean): void {
+    this.controls.autoRotate = enabled;
+    if (enabled) this.cameraTweenTarget = null;
+  }
+
+  public setViewAngle(angle: ViewAngle): void {
+    const tx = this.controls.target.x;
+    const ty = 0.88;
+    const baseDist = this.isCompact ? 5.25 : this.targetExplode > 0.25 ? 4.95 : 4.55;
+    let px = tx;
+    let py = 1.42;
+    let pz = baseDist;
+
+    if (angle === "front") {
+      px = tx + 0.15;
+      py = 1.42;
+      pz = baseDist;
+    } else if (angle === "side") {
+      px = tx + baseDist * 0.96;
+      py = 1.38;
+      pz = 0.35;
+    } else if (angle === "back") {
+      px = tx - 0.18;
+      py = 1.42;
+      pz = -baseDist;
+    }
+
+    this.controls.autoRotate = false;
+    this.callbacks.onAutoRotateChange?.(false);
+    this.cameraTweenTarget = {
+      pos: new THREE.Vector3(px, py, pz),
+      lookAt: new THREE.Vector3(tx, ty, 0),
+    };
   }
 
   public resetView(): void {
     this.controls.autoRotate = true;
-    this.camera.position.set(0.35, 1.44, this.isCompact ? 5.0 : 4.55);
-    this.updateStageOffset(this.container.clientWidth);
+    this.callbacks.onAutoRotateChange?.(true);
+    this.cameraTweenTarget = {
+      pos: new THREE.Vector3(0.32, 1.42, this.isCompact ? 5.15 : 4.55),
+      lookAt: new THREE.Vector3(this.isCompact ? 0 : this.baseStageX - 0.36, 0.88, 0),
+    };
   }
 
   private applyPresetMaterials(model: LoadedModel, preset: GlbPreset, immediate: boolean): void {
@@ -521,7 +575,6 @@ export class IonaGlbAtelier {
     if (immediate) {
       for (const m of model.materials.primary) {
         m.color.copy(this.tmpPrimary);
-        // Preserve baked metallicRoughnessMap zari contrast on silk weaves
         if (!m.roughnessMap) m.roughness = preset.primaryRoughness;
         if (!m.metalnessMap) m.metalness = preset.primaryMetalness;
         if (m.transparent) m.opacity = preset.glassOpacity;
@@ -565,11 +618,18 @@ export class IonaGlbAtelier {
     this.lastTime = now;
     this.elapsed += dt;
 
-    const lerp = 1 - Math.exp(-6.2 * dt);
+    const lerp = 1 - Math.exp(-6.5 * dt);
     this.currentExplode = THREE.MathUtils.lerp(this.currentExplode, this.targetExplode, lerp);
     this.switchSpin = THREE.MathUtils.lerp(this.switchSpin, 0, 1 - Math.exp(-5.0 * dt));
 
-    // Smooth PBR material morphing on the active real .glb model
+    if (this.cameraTweenTarget) {
+      this.camera.position.lerp(this.cameraTweenTarget.pos, lerp * 0.9);
+      this.controls.target.lerp(this.cameraTweenTarget.lookAt, lerp * 0.9);
+      if (this.camera.position.distanceTo(this.cameraTweenTarget.pos) < 0.02) {
+        this.cameraTweenTarget = null;
+      }
+    }
+
     const active = this.loadedModels.get(this.activeCategory);
     if (active) {
       this.tmpPrimary.set(this.activePreset.primaryColor);
@@ -579,7 +639,6 @@ export class IonaGlbAtelier {
 
       for (const m of active.materials.primary) {
         m.color.lerp(this.tmpPrimary, lerp);
-        // Preserve baked metallicRoughnessMap zari contrast on silk weaves
         if (!m.roughnessMap) m.roughness = THREE.MathUtils.lerp(m.roughness, this.activePreset.primaryRoughness, lerp);
         if (!m.metalnessMap) m.metalness = THREE.MathUtils.lerp(m.metalness, this.activePreset.primaryMetalness, lerp);
         if (m.transparent) m.opacity = THREE.MathUtils.lerp(m.opacity, this.activePreset.glassOpacity, lerp);
@@ -594,27 +653,38 @@ export class IonaGlbAtelier {
         m.color.lerp(this.tmpTrim, lerp);
       }
 
-      // Live turntable reveal spin when switching Sharee / Bangles / Borka .glb
-      active.root.rotation.y = this.switchSpin * Math.PI * 1.15;
-      active.root.position.y = Math.sin(this.elapsed * 1.0) * 0.015 + this.switchSpin * 0.14;
-
-      // Explode / assemble every named .glb child node in 3D space!
       const e = this.currentExplode;
+      const isHumanCat = this.activeCategory !== "bangles";
+
+      // Widen marble plinth gracefully during side-by-side explode so woman + garments share one stage
+      const plinthScaleX = isHumanCat ? 1.0 + e * 0.36 : 1.0;
+      this.plinthMesh.scale.set(plinthScaleX, 1, 1);
+      this.shadowMesh.scale.set(plinthScaleX, 1, 1);
+
+      // Gentle vertical breath & switch spin
+      active.root.rotation.y = this.switchSpin * Math.PI * 1.15;
+      active.root.position.y = Math.sin(this.elapsed * 0.9) * 0.01 + this.switchSpin * 0.12;
+
       for (const node of active.explodeNodes) {
         node.obj.position.set(
           node.basePos.x + node.explodeOffset.x * e,
           node.basePos.y + node.explodeOffset.y * e,
           node.basePos.z + node.explodeOffset.z * e,
         );
-        node.obj.rotation.set(
-          node.baseRot.x + node.explodeRot.x * e,
-          node.baseRot.y + node.explodeRot.y * e + (e * 0.25 * Math.sin(this.elapsed * 0.8 + node.basePos.y * 4)),
-          node.baseRot.z + node.explodeRot.z * e,
-        );
+        if (node.isHuman) {
+          // Keep all human parts strictly locked together while she steps aside!
+          node.obj.rotation.copy(node.baseRot);
+        } else {
+          node.obj.rotation.set(
+            node.baseRot.x + node.explodeRot.x * e,
+            node.baseRot.y + node.explodeRot.y * e + e * 0.18 * Math.sin(this.elapsed * 0.8 + node.basePos.y * 3),
+            node.baseRot.z + node.explodeRot.z * e,
+          );
+        }
       }
     }
 
-    this.dustPoints.rotation.y = this.elapsed * 0.05;
+    this.dustPoints.rotation.y = this.elapsed * 0.04;
     (this.dustPoints.material as THREE.PointsMaterial).color.lerp(this.tmpAccent, lerp);
 
     this.controls.update();

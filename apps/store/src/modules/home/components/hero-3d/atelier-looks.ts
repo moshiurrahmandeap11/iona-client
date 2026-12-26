@@ -1,4 +1,5 @@
 export type GlbCategory = "sharee" | "bangles" | "borka";
+export type ViewAngle = "front" | "side" | "back";
 
 export interface GlbPreset {
   id: string;
@@ -12,7 +13,6 @@ export interface GlbPreset {
   href: string;
   swatchPrimary: string;
   swatchAccent: string;
-  /** PBR color overrides applied directly to the real .glb 3D meshes */
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
@@ -31,33 +31,33 @@ export const GLB_CATEGORIES: ReadonlyArray<{
 }> = [
   {
     id: "sharee",
-    labelEn: "Sharee 3D",
-    labelBn: "শাড়ি ৩ডি",
-    modelUrl: "/models/iona_mannequin_sharee.glb",
+    labelEn: "Sharee",
+    labelBn: "শাড়ি",
+    modelUrl: "/models/iona_woman_sharee.glb",
   },
   {
     id: "bangles",
-    labelEn: "Bangles 3D",
-    labelBn: "চুড়ি ৩ডি",
+    labelEn: "Bangles",
+    labelBn: "চুড়ি",
     modelUrl: "/models/iona_bangles_stack.glb",
   },
   {
     id: "borka",
-    labelEn: "Borka 3D",
-    labelBn: "বোরকা ৩ডি",
-    modelUrl: "/models/iona_mannequin_borka.glb",
+    labelEn: "Borka",
+    labelBn: "বোরকা",
+    modelUrl: "/models/iona_woman_borka.glb",
   },
 ];
 
 export const GLB_PRESETS: readonly GlbPreset[] = [
-  // Sharee 3D presets
+  // Sharee collection
   {
     id: "sharee-plum",
     category: "sharee",
     labelEn: "Royal Plum Katan",
     labelBn: "রয়্যাল প্লাম কাতান",
-    subEn: "3D draped pleated Katan sharee with gold zari pallu",
-    subBn: "গোল্ড জরি আঁচলসহ ৩ডি প্লিটেড রয়্যাল প্লাম কাতান শাড়ি",
+    subEn: "Hand-finished silk Katan with antique gold zari border and pallu.",
+    subBn: "অ্যান্টিক গোল্ড জরি পাড় ও আঁচলসহ খাঁটি রয়্যাল প্লাম কাতান শাড়ি।",
     priceEn: "৳3,650",
     priceBn: "৳৩,৬৫০",
     href: "/products/royal-plum-katan-silk-sharee",
@@ -77,8 +77,8 @@ export const GLB_PRESETS: readonly GlbPreset[] = [
     category: "sharee",
     labelEn: "Emerald Banarasi",
     labelBn: "পান্না বেনারসি",
-    subEn: "Deep emerald Banarasi silk drape with antique zari",
-    subBn: "অ্যান্টিক জরি পাড়ে পান্না সবুজ বেনারসি সিল্ক শাড়ি",
+    subEn: "Deep emerald Banarasi silk woven with classic gold buti motifs.",
+    subBn: "সোনালি বুটি ও জরি পাড়ে বোনা পান্না সবুজ বেনারসি সিল্ক শাড়ি।",
     priceEn: "৳3,250",
     priceBn: "৳৩,২৫০",
     href: "/products/emerald-banarasi-silk-sharee",
@@ -98,8 +98,8 @@ export const GLB_PRESETS: readonly GlbPreset[] = [
     category: "sharee",
     labelEn: "Ivory Gold Tissue",
     labelBn: "আইভরি গোল্ড টিস্যু",
-    subEn: "Luminous champagne tissue silk with metallic zari fall",
-    subBn: "হালকা সোনালি ঝিলিকের আইভরি টিস্যু সিল্ক শাড়ি",
+    subEn: "Luminous champagne tissue silk crafted for serene festive occasions.",
+    subBn: "উৎসবের দিনের জন্য হালকা সোনালি ঝিলিকের আইভরি টিস্যু সিল্ক শাড়ি।",
     priceEn: "৳2,850",
     priceBn: "৳২,৮৫০",
     href: "/products/ivory-gold-tissue-silk-sharee",
@@ -115,14 +115,14 @@ export const GLB_PRESETS: readonly GlbPreset[] = [
     showPearls: true,
   },
 
-  // Bangles 3D presets
+  // Bangles collection
   {
     id: "bangles-plum",
     category: "bangles",
     labelEn: "Plum Bridal Pearl",
     labelBn: "ব্রাইডাল প্লাম চুড়ি",
-    subEn: "26-part 3D glass stack with pearl & crystal crowns",
-    subBn: "পার্ল ও পাথরের ক্রাউনসহ ২৬ পার্টের ৩ডি কাচের চুড়ি",
+    subEn: "Deep plum glass bangles accented with pearl crowns and brass spacers.",
+    subBn: "মুক্তার ক্রাউন ও ব্রাস স্পেসারসহ ব্রাইডাল প্লাম কাচের চুড়ির সেট।",
     priceEn: "৳790",
     priceBn: "৳৭৯০",
     href: "/products/stone-studded-bridal-kanch-churi",
@@ -142,8 +142,8 @@ export const GLB_PRESETS: readonly GlbPreset[] = [
     category: "bangles",
     labelEn: "Crimson Resham",
     labelBn: "রেশমি লাল চুড়ি",
-    subEn: "Translucent ruby glass & antique gold resham silk stack",
-    subBn: "লাল কাচের চুড়ি ও অ্যান্টিক গোল্ড রেশমি সুতার সেট",
+    subEn: "Translucent ruby glass interleaved with woven gold resham silk.",
+    subBn: "লাল কাচের চুড়ি ও অ্যান্টিক গোল্ড রেশমি সুতার উৎসব সেট।",
     priceEn: "৳480",
     priceBn: "৳৪৮০",
     href: "/products/resham-silk-glass-bangle-set",
@@ -163,8 +163,8 @@ export const GLB_PRESETS: readonly GlbPreset[] = [
     category: "bangles",
     labelEn: "Emerald Velvet",
     labelBn: "মখমল পান্না চুড়ি",
-    subEn: "Velvet matte emerald bangles interleaved with brass spacers",
-    subBn: "ব্রাস স্পেসারসহ পান্না সবুজ মখমল ম্যাট চুড়ির সেট",
+    subEn: "Soft matte emerald bangles balanced with fine antique gold rings.",
+    subBn: "অ্যান্টিক গোল্ড রিংসহ পান্না সবুজ মখমল ম্যাট চুড়ির সেট।",
     priceEn: "৳550",
     priceBn: "৳৫৫০",
     href: "/products/velvet-matte-festive-churi-set",
@@ -180,14 +180,14 @@ export const GLB_PRESETS: readonly GlbPreset[] = [
     showPearls: false,
   },
 
-  // Borka 3D presets
+  // Borka collection
   {
     id: "borka-black",
     category: "borka",
     labelEn: "Dubai Cherry Classic",
     labelBn: "দুবাই চেরি আবায়া",
-    subEn: "Flowing black Dubai cherry abaya with plum piping trim",
-    subBn: "ডিপ প্লাম পাইপিংসহ কালো দুবাই চেরি ৩ডি আবায়া",
+    subEn: "Breathable black Dubai cherry abaya with plum piping and hijab.",
+    subBn: "হিজাব ও প্লাম পাইপিংসহ আরামদায়ক কালো দুবাই চেরি আবায়া।",
     priceEn: "৳2,150",
     priceBn: "৳২,১৫০",
     href: "/products/dubai-cherry-classic-abaya",
@@ -207,8 +207,8 @@ export const GLB_PRESETS: readonly GlbPreset[] = [
     category: "borka",
     labelEn: "Nida Pleated Borka",
     labelBn: "নিদা প্লিটেড বোরকা",
-    subEn: "Umbrella pleated cocoa-taupe Nida borka with brass buttons",
-    subBn: "ব্রাস বোতামসহ কোকো-টোপ নিদা প্লিটেড ৩ডি বোরকা",
+    subEn: "Graceful umbrella-pleated cocoa Nida borka with brass buttons.",
+    subBn: "ব্রাস বোতাম ও ঘেরসহ কোকো রঙের নিদা প্লিটেড বোরকা।",
     priceEn: "৳2,450",
     priceBn: "৳২,৪৫০",
     href: "/products/nida-umbrella-pleated-borka",
@@ -228,8 +228,8 @@ export const GLB_PRESETS: readonly GlbPreset[] = [
     category: "borka",
     labelEn: "Plum Kaftan Set",
     labelBn: "প্লাম কাফতান সেট",
-    subEn: "Deep plum kaftan abaya with antique gold cuff & front trim",
-    subBn: "অ্যান্টিক গোল্ড ট্রিমসহ ডিপ প্লাম কাফতান আবায়া",
+    subEn: "Deep plum kaftan silhouette finished with antique gold cuff trim.",
+    subBn: "অ্যান্টিক গোল্ড কাফ ট্রিমসহ ডিপ প্লাম কাফতান আবায়া সেট।",
     priceEn: "৳2,650",
     priceBn: "৳২,৬৫০",
     href: "/products/kaftan-embroidered-modest-set",
